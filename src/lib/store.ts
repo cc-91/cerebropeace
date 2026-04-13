@@ -119,6 +119,40 @@ export function useAppStore() {
     });
   }, []);
 
+  const editMessage = useCallback((sessionId: string, messageId: string, newContent: string) => {
+    setChatSessions((prev) => {
+      const updated = prev.map((s) => {
+        if (s.id !== sessionId) return s;
+        const messages = s.messages.map((m) =>
+          m.id === messageId ? { ...m, content: newContent } : m
+        );
+        return { ...s, messages };
+      });
+      localStorage.setItem("cp_chats", JSON.stringify(updated));
+      return updated;
+    });
+  }, []);
+
+  const deleteMessage = useCallback((sessionId: string, messageId: string) => {
+    setChatSessions((prev) => {
+      const updated = prev.map((s) => {
+        if (s.id !== sessionId) return s;
+        const messages = s.messages.filter((m) => m.id !== messageId);
+        return { ...s, messages };
+      });
+      localStorage.setItem("cp_chats", JSON.stringify(updated));
+      return updated;
+    });
+  }, []);
+
+  const deleteSession = useCallback((sessionId: string) => {
+    setChatSessions((prev) => {
+      const updated = prev.filter((s) => s.id !== sessionId);
+      localStorage.setItem("cp_chats", JSON.stringify(updated));
+      return updated;
+    });
+  }, []);
+
   return {
     profile,
     saveProfile,
