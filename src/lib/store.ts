@@ -161,6 +161,9 @@ export function useAppStore() {
     chatSessions,
     createChat,
     addMessage,
+    editMessage,
+    deleteMessage,
+    deleteSession,
     moodLog,
     addMood,
   };
