@@ -153,6 +153,21 @@ export function useAppStore() {
     });
   }, []);
 
+  const logout = useCallback(() => {
+    localStorage.removeItem("cp_profile");
+    localStorage.removeItem("cp_bot");
+    localStorage.removeItem("cp_chats");
+    localStorage.removeItem("cp_moods");
+    setProfile(null);
+    setSelectedBotState(null);
+    setChatSessions([]);
+    setMoodLog([]);
+  }, []);
+
+  const deleteAccount = useCallback(() => {
+    logout();
+  }, [logout]);
+
   return {
     profile,
     saveProfile,
@@ -166,5 +181,7 @@ export function useAppStore() {
     deleteSession,
     moodLog,
     addMood,
+    logout,
+    deleteAccount,
   };
 }
