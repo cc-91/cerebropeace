@@ -1,6 +1,14 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import type { BotType } from "@/lib/store";
 
+// Extend Window for webkit Speech Recognition
+declare global {
+  interface Window {
+    SpeechRecognition: typeof SpeechRecognition;
+    webkitSpeechRecognition: typeof SpeechRecognition;
+  }
+}
+
 // ── Speech-to-Text (STT) ──────────────────────────────────────────────
 export function useSpeechToText() {
   const [isListening, setIsListening] = useState(false);
