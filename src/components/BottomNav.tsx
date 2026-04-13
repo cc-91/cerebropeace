@@ -1,4 +1,4 @@
-import { Home, MessageCircle, Smile, Sparkles, Settings } from "lucide-react";
+import { Home, MessageCircle, Smile, Sparkles, Mail } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 
 const NAV_ITEMS = [
@@ -6,7 +6,7 @@ const NAV_ITEMS = [
   { path: "/chat", icon: MessageCircle, label: "Chat" },
   { path: "/mood", icon: Smile, label: "Mood" },
   { path: "/wellness", icon: Sparkles, label: "Wellness" },
-  { path: "/settings", icon: Settings, label: "Settings" },
+  { path: "/contact", icon: Mail, label: "Contact" },
 ];
 
 const BottomNav = () => {
