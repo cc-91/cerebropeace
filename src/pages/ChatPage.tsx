@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Menu, Mic, MicOff, Volume2, VolumeX, Phone } from "lucide-react";
+import { Send, Menu, Mic, MicOff, Volume2, VolumeX, Phone, Pencil, Trash2, X, Check } from "lucide-react";
 import type { BotType, ChatMessage, ChatSession, UserProfile } from "@/lib/store";
 import { useSpeechToText, useTextToSpeech, useCallMode } from "@/hooks/use-speech";
 import TypingIndicator from "@/components/TypingIndicator";
@@ -43,13 +43,21 @@ interface ChatPageProps {
   sessions: ChatSession[];
   createChat: (bot: BotType) => ChatSession;
   addMessage: (sessionId: string, msg: ChatMessage) => void;
+  editMessage: (sessionId: string, messageId: string, newContent: string) => void;
+  deleteMessage: (sessionId: string, messageId: string) => void;
+  deleteSession: (sessionId: string) => void;
 }
 
-const ChatPage = ({ profile, selectedBot, sessions, createChat, addMessage }: ChatPageProps) => {
+const ChatPage = ({
+  profile, selectedBot, sessions, createChat, addMessage,
+  editMessage, deleteMessage, deleteSession,
+}: ChatPageProps) => {
   const [activeId, setActiveId] = useState<string | null>(sessions[0]?.id ?? null);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editText, setEditText] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const activeSession = sessions.find((s) => s.id === activeId);
@@ -58,13 +66,11 @@ const ChatPage = ({ profile, selectedBot, sessions, createChat, addMessage }: Ch
   const stt = useSpeechToText();
   const tts = useTextToSpeech(selectedBot);
 
-  // Helper to get a random bot response
   const getRandomResponse = useCallback(() => {
     const responses = BOT_RESPONSES[selectedBot];
     return responses[Math.floor(Math.random() * responses.length)];
   }, [selectedBot]);
 
-  // Shared send logic (returns AI response text)
   const sendMessage = useCallback(
     async (text: string): Promise<string> => {
       let sessionId = activeId;
@@ -73,37 +79,20 @@ const ChatPage = ({ profile, selectedBot, sessions, createChat, addMessage }: Ch
         sessionId = s.id;
         setActiveId(s.id);
       }
-
-      const userMsg: ChatMessage = {
-        id: crypto.randomUUID(),
-        role: "user",
-        content: text,
-        timestamp: new Date(),
-      };
+      const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: text, timestamp: new Date() };
       addMessage(sessionId, userMsg);
       setIsTyping(true);
-
       await new Promise((r) => setTimeout(r, 1200 + Math.random() * 1000));
-
       const responseText = getRandomResponse();
-      const aiMsg: ChatMessage = {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        content: responseText,
-        timestamp: new Date(),
-      };
+      const aiMsg: ChatMessage = { id: crypto.randomUUID(), role: "assistant", content: responseText, timestamp: new Date() };
       addMessage(sessionId, aiMsg);
       setIsTyping(false);
-
-      // Speak if TTS enabled
       tts.speak(responseText);
-
       return responseText;
     },
     [activeId, selectedBot, createChat, addMessage, getRandomResponse, tts],
   );
 
-  // Call mode
   const callMode = useCallMode(selectedBot, async (text) => {
     const reply = await sendMessage(text);
     return reply;
@@ -113,7 +102,6 @@ const ChatPage = ({ profile, selectedBot, sessions, createChat, addMessage }: Ch
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [activeSession?.messages.length, isTyping]);
 
-  // When STT transcript finalizes, put it in the input
   useEffect(() => {
     if (stt.transcript) setInput(stt.transcript);
   }, [stt.transcript]);
@@ -131,16 +119,37 @@ const ChatPage = ({ profile, selectedBot, sessions, createChat, addMessage }: Ch
   };
 
   const handleMicToggle = () => {
-    if (stt.isListening) {
-      stt.stop();
-    } else {
-      stt.start();
+    if (stt.isListening) stt.stop();
+    else stt.start();
+  };
+
+  const handleDeleteSession = (id: string) => {
+    deleteSession(id);
+    if (activeId === id) {
+      const remaining = sessions.filter((s) => s.id !== id);
+      setActiveId(remaining[0]?.id ?? null);
     }
+  };
+
+  const startEdit = (msg: ChatMessage) => {
+    setEditingId(msg.id);
+    setEditText(msg.content);
+  };
+
+  const confirmEdit = () => {
+    if (editingId && activeId && editText.trim()) {
+      editMessage(activeId, editingId, editText.trim());
+    }
+    setEditingId(null);
+    setEditText("");
+  };
+
+  const handleUnsend = (msgId: string) => {
+    if (activeId) deleteMessage(activeId, msgId);
   };
 
   return (
     <div className="h-screen flex gradient-page">
-      {/* Call mode overlay */}
       {callMode.active && (
         <CallModeOverlay bot={selectedBot} aiName={profile.aiName} onEnd={callMode.endCall} />
       )}
@@ -150,6 +159,7 @@ const ChatPage = ({ profile, selectedBot, sessions, createChat, addMessage }: Ch
         activeId={activeId}
         onSelect={setActiveId}
         onNew={handleNewChat}
+        onDelete={handleDeleteSession}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
@@ -165,8 +175,6 @@ const ChatPage = ({ profile, selectedBot, sessions, createChat, addMessage }: Ch
             <h2 className="font-display font-semibold text-sm text-foreground">{profile.aiName}</h2>
             <p className="text-xs text-calm-green">Online</p>
           </div>
-
-          {/* TTS toggle */}
           {tts.isSupported && (
             <button
               onClick={() => tts.setTtsEnabled(!tts.ttsEnabled)}
@@ -176,8 +184,6 @@ const ChatPage = ({ profile, selectedBot, sessions, createChat, addMessage }: Ch
               {tts.ttsEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
             </button>
           )}
-
-          {/* Call mode button */}
           {callMode.isSupported && (
             <button
               onClick={callMode.startCall}
@@ -203,18 +209,61 @@ const ChatPage = ({ profile, selectedBot, sessions, createChat, addMessage }: Ch
           {activeSession?.messages.map((msg) => (
             <div
               key={msg.id}
-              className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"} animate-slide-up`}
+              className={`group flex ${msg.role === "user" ? "justify-end" : "justify-start"} animate-slide-up`}
             >
-              <div
-                className={`
-                  max-w-[80%] px-4 py-3 rounded-2xl text-sm leading-relaxed
-                  ${msg.role === "user"
-                    ? "gradient-lavender text-primary-foreground rounded-br-md"
-                    : "glass rounded-bl-md text-foreground"
-                  }
-                `}
-              >
-                {msg.content}
+              <div className="relative max-w-[80%]">
+                {/* Edit mode */}
+                {editingId === msg.id ? (
+                  <div className="flex items-end gap-2">
+                    <input
+                      value={editText}
+                      onChange={(e) => setEditText(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && confirmEdit()}
+                      className="flex-1 px-4 py-3 rounded-2xl text-sm bg-primary/10 text-foreground border border-primary/30 focus:outline-none focus:ring-2 focus:ring-primary/40"
+                      autoFocus
+                    />
+                    <button onClick={confirmEdit} className="p-1.5 rounded-lg bg-primary/20 text-primary hover:bg-primary/30 transition-colors">
+                      <Check className="w-4 h-4" />
+                    </button>
+                    <button onClick={() => setEditingId(null)} className="p-1.5 rounded-lg bg-muted text-muted-foreground hover:bg-muted/80 transition-colors">
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div
+                      className={`
+                        px-4 py-3 rounded-2xl text-sm leading-relaxed
+                        ${msg.role === "user"
+                          ? "gradient-lavender text-primary-foreground rounded-br-md"
+                          : "glass rounded-bl-md text-foreground"
+                        }
+                      `}
+                    >
+                      {msg.content}
+                    </div>
+
+                    {/* Action buttons – only for user messages */}
+                    {msg.role === "user" && (
+                      <div className="absolute -bottom-5 right-0 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          onClick={() => startEdit(msg)}
+                          className="p-1 rounded-md bg-background/80 backdrop-blur-sm text-muted-foreground hover:text-primary transition-colors shadow-sm"
+                          title="Edit"
+                        >
+                          <Pencil className="w-3 h-3" />
+                        </button>
+                        <button
+                          onClick={() => handleUnsend(msg.id)}
+                          className="p-1 rounded-md bg-background/80 backdrop-blur-sm text-muted-foreground hover:text-destructive transition-colors shadow-sm"
+                          title="Unsend"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             </div>
           ))}
@@ -230,14 +279,11 @@ const ChatPage = ({ profile, selectedBot, sessions, createChat, addMessage }: Ch
         {/* Input */}
         <div className="absolute bottom-16 left-0 right-0 px-4 pb-3 lg:pb-4">
           <div className="glass-strong rounded-2xl flex items-center gap-2 p-2 max-w-2xl mx-auto">
-            {/* Mic button */}
             {stt.isSupported && (
               <button
                 onClick={handleMicToggle}
                 className={`p-2 rounded-xl transition-all ${
-                  stt.isListening
-                    ? "bg-destructive/20 text-destructive animate-pulse"
-                    : "hover:bg-primary/10 text-muted-foreground"
+                  stt.isListening ? "bg-destructive/20 text-destructive animate-pulse" : "hover:bg-primary/10 text-muted-foreground"
                 }`}
                 title={stt.isListening ? "Stop listening" : "Voice input"}
               >

@@ -1,4 +1,4 @@
-import { MessageCircle, Plus, X } from "lucide-react";
+import { MessageCircle, Plus, X, Trash2 } from "lucide-react";
 import type { ChatSession } from "@/lib/store";
 
 interface ChatSidebarProps {
@@ -6,11 +6,12 @@ interface ChatSidebarProps {
   activeId: string | null;
   onSelect: (id: string) => void;
   onNew: () => void;
+  onDelete: (id: string) => void;
   open: boolean;
   onClose: () => void;
 }
 
-const ChatSidebar = ({ sessions, activeId, onSelect, onNew, open, onClose }: ChatSidebarProps) => {
+const ChatSidebar = ({ sessions, activeId, onSelect, onNew, onDelete, open, onClose }: ChatSidebarProps) => {
   return (
     <>
       {open && (
@@ -40,17 +41,24 @@ const ChatSidebar = ({ sessions, activeId, onSelect, onNew, open, onClose }: Cha
             <p className="text-sm text-muted-foreground text-center py-8">No conversations yet</p>
           )}
           {sessions.map((s) => (
-            <button
+            <div
               key={s.id}
-              onClick={() => { onSelect(s.id); onClose(); }}
               className={`
-                w-full text-left p-3 rounded-xl transition-all duration-200 flex items-center gap-3
+                group w-full text-left p-3 rounded-xl transition-all duration-200 flex items-center gap-3 cursor-pointer
                 ${activeId === s.id ? "glass-strong" : "hover:bg-primary/5"}
               `}
+              onClick={() => { onSelect(s.id); onClose(); }}
             >
               <MessageCircle className="w-4 h-4 text-primary shrink-0" />
-              <span className="text-sm truncate text-foreground">{s.title}</span>
-            </button>
+              <span className="text-sm truncate text-foreground flex-1">{s.title}</span>
+              <button
+                onClick={(e) => { e.stopPropagation(); onDelete(s.id); }}
+                className="p-1 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-destructive/10 transition-all"
+                title="Delete conversation"
+              >
+                <Trash2 className="w-3.5 h-3.5 text-destructive" />
+              </button>
+            </div>
           ))}
         </div>
       </aside>
