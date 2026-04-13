@@ -153,6 +153,22 @@ export function useAppStore() {
     });
   }, []);
 
+  const logout = useCallback(() => {
+    localStorage.removeItem("cp_profile");
+    localStorage.removeItem("cp_bot");
+    localStorage.removeItem("cp_chats");
+    localStorage.removeItem("cp_moods");
+    window.location.href = "/";
+  }, []);
+
+  const deleteAccount = useCallback(() => {
+    localStorage.removeItem("cp_profile");
+    localStorage.removeItem("cp_bot");
+    localStorage.removeItem("cp_chats");
+    localStorage.removeItem("cp_moods");
+    window.location.href = "/";
+  }, []);
+
   return {
     profile,
     saveProfile,
@@ -166,5 +182,7 @@ export function useAppStore() {
     deleteSession,
     moodLog,
     addMood,
+    logout,
+    deleteAccount,
   };
 }
