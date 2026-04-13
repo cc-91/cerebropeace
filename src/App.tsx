@@ -53,6 +53,9 @@ const AppInner = () => {
             sessions={store.chatSessions}
             createChat={store.createChat}
             addMessage={store.addMessage}
+            editMessage={store.editMessage}
+            deleteMessage={store.deleteMessage}
+            deleteSession={store.deleteSession}
           />
         }
       />
