@@ -10,7 +10,7 @@ const COUNTRIES = [
 ];
 
 interface OnboardingPageProps {
-  onComplete: (profile: UserProfile) => void;
+  onComplete: (profile: UserProfile) => void | Promise<void>;
 }
 
 const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
@@ -115,9 +115,9 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
     },
   ];
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (step < steps.length - 1) setStep(step + 1);
-    else onComplete(form);
+    else await onComplete(form);
   };
 
   return (
