@@ -1,4 +1,3 @@
-import { useAuth } from "@/hooks/use-auth";
 import { useAppStore } from "@/lib/store";
 
 import WelcomePage from "@/pages/WelcomePage";
@@ -20,54 +19,17 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 const queryClient = new QueryClient();
 
 const AppInner = () => {
-  const auth = useAuth();
   const store = useAppStore();
 
-  // Loading state
-  if (auth.loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center gradient-page">
-        <div className="text-center animate-pulse">
-          <p className="text-2xl font-display font-bold text-foreground">Cerebropeace</p>
-          <p className="text-sm text-muted-foreground mt-2">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Not logged in → show welcome/auth
-  if (!auth.user) {
+  // Not onboarded
+  if (!store.profile) {
     return (
       <Routes>
-        <Route path="*" element={<WelcomePage onSignUp={auth.signUp} onSignIn={auth.signIn} />} />
+        <Route path="/onboarding" element={<OnboardingPage onComplete={(p) => store.saveProfile(p)} />} />
+        <Route path="*" element={<WelcomePage />} />
       </Routes>
     );
   }
-
-  // Logged in but not onboarded → show onboarding
-  if (!auth.profile?.onboarded) {
-    return (
-      <Routes>
-        <Route
-          path="*"
-          element={
-            <OnboardingPage
-              onComplete={auth.saveProfile}
-            />
-          }
-        />
-      </Routes>
-    );
-  }
-
-  // Build a UserProfile from DB profile for components that need it
-  const userProfile = {
-    name: auth.profile.name || "",
-    aiName: auth.profile.ai_name || "",
-    gender: auth.profile.gender || "",
-    age: auth.profile.age || "",
-    country: auth.profile.country || "",
-  };
 
   // No bot selected
   if (!store.selectedBot) {
@@ -81,12 +43,12 @@ const AppInner = () => {
 
   return (
     <Routes>
-      <Route path="/" element={<HomePage profile={userProfile} selectedBot={store.selectedBot} />} />
+      <Route path="/" element={<HomePage profile={store.profile} selectedBot={store.selectedBot} />} />
       <Route
         path="/chat"
         element={
           <ChatPage
-            profile={userProfile}
+            profile={store.profile}
             selectedBot={store.selectedBot}
             sessions={store.chatSessions}
             createChat={store.createChat}
@@ -104,23 +66,15 @@ const AppInner = () => {
         path="/settings"
         element={
           <SettingsPage
-            profile={userProfile}
-            saveProfile={(p) => {
-              store.saveProfile(p);
-              auth.saveProfile({
-                name: p.name,
-                ai_name: p.aiName,
-                gender: p.gender,
-                age: p.age,
-                country: p.country,
-              });
-            }}
-            logout={async () => { await auth.signOut(); store.logout(); }}
-            deleteAccount={async () => { await auth.deleteAccount(); store.deleteAccount(); }}
+            profile={store.profile}
+            saveProfile={store.saveProfile}
+            logout={store.logout}
+            deleteAccount={store.deleteAccount}
           />
         }
       />
       <Route path="/bot-select" element={<BotSelectPage onSelect={store.setSelectedBot} currentBot={store.selectedBot} />} />
+      <Route path="/onboarding" element={<Navigate to="/" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
