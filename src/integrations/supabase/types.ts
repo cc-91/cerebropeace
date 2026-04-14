@@ -14,7 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          age: string | null
+          ai_name: string | null
+          country: string | null
+          created_at: string
+          gender: string | null
+          id: string
+          name: string | null
+          onboarded: boolean
+          updated_at: string
+        }
+        Insert: {
+          age?: string | null
+          ai_name?: string | null
+          country?: string | null
+          created_at?: string
+          gender?: string | null
+          id: string
+          name?: string | null
+          onboarded?: boolean
+          updated_at?: string
+        }
+        Update: {
+          age?: string | null
+          ai_name?: string | null
+          country?: string | null
+          created_at?: string
+          gender?: string | null
+          id?: string
+          name?: string | null
+          onboarded?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

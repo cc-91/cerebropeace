@@ -1,13 +1,14 @@
+import { useAuth } from "@/hooks/use-auth";
 import { useAppStore } from "@/lib/store";
 
 import WelcomePage from "@/pages/WelcomePage";
 import OnboardingPage from "@/pages/OnboardingPage";
+import ResetPasswordPage from "@/pages/ResetPasswordPage";
 import BotSelectPage from "@/pages/BotSelectPage";
 import HomePage from "@/pages/HomePage";
 import ChatPage from "@/pages/ChatPage";
 import MoodPage from "@/pages/MoodPage";
 import WellnessPage from "@/pages/WellnessPage";
-import ContactPage from "@/pages/ContactPage";
 import SettingsPage from "@/pages/SettingsPage";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -19,17 +20,64 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 const queryClient = new QueryClient();
 
 const AppInner = () => {
+  const auth = useAuth();
   const store = useAppStore();
 
-  // Not onboarded
-  if (!store.profile) {
+  // Loading state
+  if (auth.loading) {
+    return (
+      <div className="min-h-screen gradient-page flex items-center justify-center">
+        <div className="text-center animate-pulse-soft">
+          <p className="text-4xl mb-3">💜</p>
+          <p className="font-display text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Not logged in
+  if (!auth.user) {
     return (
       <Routes>
-        <Route path="/onboarding" element={<OnboardingPage onComplete={(p) => store.saveProfile(p)} />} />
-        <Route path="*" element={<WelcomePage />} />
+        <Route
+          path="/reset-password"
+          element={<ResetPasswordPage onUpdatePassword={auth.updatePassword} />}
+        />
+        <Route
+          path="*"
+          element={
+            <WelcomePage
+              onSignIn={auth.signIn}
+              onSignUp={auth.signUp}
+              onResetPassword={auth.resetPassword}
+            />
+          }
+        />
       </Routes>
     );
   }
+
+  // Logged in but not onboarded
+  if (!auth.onboarded) {
+    return (
+      <Routes>
+        <Route
+          path="/onboarding"
+          element={
+            <OnboardingPage
+              onComplete={async (p) => {
+                await auth.saveProfile(p);
+              }}
+            />
+          }
+        />
+        <Route path="*" element={<Navigate to="/onboarding" replace />} />
+      </Routes>
+    );
+  }
+
+  // Use auth profile
+  const profile = auth.profile!;
 
   // No bot selected
   if (!store.selectedBot) {
@@ -43,12 +91,12 @@ const AppInner = () => {
 
   return (
     <Routes>
-      <Route path="/" element={<HomePage profile={store.profile} selectedBot={store.selectedBot} />} />
+      <Route path="/" element={<HomePage profile={profile} selectedBot={store.selectedBot} />} />
       <Route
         path="/chat"
         element={
           <ChatPage
-            profile={store.profile}
+            profile={profile}
             selectedBot={store.selectedBot}
             sessions={store.chatSessions}
             createChat={store.createChat}
@@ -61,20 +109,19 @@ const AppInner = () => {
       />
       <Route path="/mood" element={<MoodPage moodLog={store.moodLog} onAddMood={store.addMood} />} />
       <Route path="/wellness" element={<WellnessPage />} />
-      <Route path="/contact" element={<ContactPage />} />
       <Route
         path="/settings"
         element={
           <SettingsPage
-            profile={store.profile}
-            saveProfile={store.saveProfile}
-            logout={store.logout}
-            deleteAccount={store.deleteAccount}
+            profile={profile}
+            saveProfile={async (p) => { await auth.saveProfile(p); }}
+            logout={auth.logout}
+            deleteAccount={auth.deleteAccount}
           />
         }
       />
       <Route path="/bot-select" element={<BotSelectPage onSelect={store.setSelectedBot} currentBot={store.selectedBot} />} />
-      <Route path="/onboarding" element={<Navigate to="/" replace />} />
+      <Route path="/reset-password" element={<ResetPasswordPage onUpdatePassword={auth.updatePassword} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
