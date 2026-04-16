@@ -50,7 +50,7 @@ const ChatPage = ({
     async (text: string): Promise<string> => {
       let sessionId = activeId;
       if (!sessionId) {
-        const s = createChat(selectedBot);
+        const s = await Promise.resolve(createChat(selectedBot));
         sessionId = s.id;
         setActiveId(s.id);
       }
@@ -113,8 +113,8 @@ const ChatPage = ({
     if (stt.transcript) setInput(stt.transcript);
   }, [stt.transcript]);
 
-  const handleNewChat = () => {
-    const session = createChat(selectedBot);
+  const handleNewChat = async () => {
+    const session = await Promise.resolve(createChat(selectedBot));
     setActiveId(session.id);
   };
 
