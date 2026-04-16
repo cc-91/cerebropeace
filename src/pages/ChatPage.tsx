@@ -19,11 +19,11 @@ interface ChatPageProps {
   selectedBot: BotType;
   sessions: ChatSession[];
   moodLog: MoodEntry[];
-  createChat: (bot: BotType) => ChatSession;
-  addMessage: (sessionId: string, msg: ChatMessage) => void;
-  editMessage: (sessionId: string, messageId: string, newContent: string) => void;
-  deleteMessage: (sessionId: string, messageId: string) => void;
-  deleteSession: (sessionId: string) => void;
+  createChat: (bot: BotType) => ChatSession | Promise<ChatSession>;
+  addMessage: (sessionId: string, msg: ChatMessage) => void | Promise<void>;
+  editMessage: (sessionId: string, messageId: string, newContent: string) => void | Promise<void>;
+  deleteMessage: (sessionId: string, messageId: string) => void | Promise<void>;
+  deleteSession: (sessionId: string) => void | Promise<void>;
 }
 
 const ChatPage = ({
@@ -50,7 +50,7 @@ const ChatPage = ({
     async (text: string): Promise<string> => {
       let sessionId = activeId;
       if (!sessionId) {
-        const s = createChat(selectedBot);
+        const s = await Promise.resolve(createChat(selectedBot));
         sessionId = s.id;
         setActiveId(s.id);
       }
@@ -113,8 +113,8 @@ const ChatPage = ({
     if (stt.transcript) setInput(stt.transcript);
   }, [stt.transcript]);
 
-  const handleNewChat = () => {
-    const session = createChat(selectedBot);
+  const handleNewChat = async () => {
+    const session = await Promise.resolve(createChat(selectedBot));
     setActiveId(session.id);
   };
 

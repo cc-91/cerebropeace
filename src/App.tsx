@@ -1,5 +1,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useAppStore } from "@/lib/store";
+import { useChatDb } from "@/hooks/use-chat-db";
+import { useWellnessDb } from "@/hooks/use-wellness-db";
 
 import WelcomePage from "@/pages/WelcomePage";
 import OnboardingPage from "@/pages/OnboardingPage";
@@ -22,6 +24,8 @@ const queryClient = new QueryClient();
 const AppInner = () => {
   const auth = useAuth();
   const store = useAppStore();
+  const chatDb = useChatDb(auth.user?.id);
+  const wellnessDb = useWellnessDb(auth.user?.id);
 
   // Loading state
   if (auth.loading) {
@@ -89,6 +93,12 @@ const AppInner = () => {
     );
   }
 
+  // Log mood activity for neuropoints
+  const handleAddMood = (mood: any, note?: string) => {
+    store.addMood(mood, note);
+    wellnessDb.logActivity("mood_log", 5);
+  };
+
   return (
     <Routes>
       <Route path="/" element={<HomePage profile={profile} selectedBot={store.selectedBot} />} />
@@ -98,18 +108,29 @@ const AppInner = () => {
             <ChatPage
               profile={profile}
               selectedBot={store.selectedBot}
-              sessions={store.chatSessions}
+              sessions={chatDb.sessions}
               moodLog={store.moodLog}
-              createChat={store.createChat}
-              addMessage={store.addMessage}
-              editMessage={store.editMessage}
-              deleteMessage={store.deleteMessage}
-              deleteSession={store.deleteSession}
+              createChat={chatDb.createChat}
+              addMessage={chatDb.addMessage}
+              editMessage={chatDb.editMessage}
+              deleteMessage={chatDb.deleteMessage}
+              deleteSession={chatDb.deleteSession}
             />
           }
         />
-      <Route path="/mood" element={<MoodPage moodLog={store.moodLog} onAddMood={store.addMood} />} />
-      <Route path="/wellness" element={<WellnessPage />} />
+      <Route path="/mood" element={<MoodPage moodLog={store.moodLog} onAddMood={handleAddMood} />} />
+      <Route
+        path="/wellness"
+        element={
+          <WellnessPage
+            completedGoals={wellnessDb.completedGoals}
+            toggleGoal={wellnessDb.toggleGoal}
+            streak={wellnessDb.streak}
+            activityDays={wellnessDb.activityDays}
+            logActivity={wellnessDb.logActivity}
+          />
+        }
+      />
       <Route
         path="/settings"
         element={
