@@ -20,10 +20,10 @@ interface ChatPageProps {
   sessions: ChatSession[];
   moodLog: MoodEntry[];
   createChat: (bot: BotType) => ChatSession | Promise<ChatSession>;
-  addMessage: (sessionId: string, msg: ChatMessage) => void;
-  editMessage: (sessionId: string, messageId: string, newContent: string) => void;
-  deleteMessage: (sessionId: string, messageId: string) => void;
-  deleteSession: (sessionId: string) => void;
+  addMessage: (sessionId: string, msg: ChatMessage) => void | Promise<void>;
+  editMessage: (sessionId: string, messageId: string, newContent: string) => void | Promise<void>;
+  deleteMessage: (sessionId: string, messageId: string) => void | Promise<void>;
+  deleteSession: (sessionId: string) => void | Promise<void>;
 }
 
 const ChatPage = ({
