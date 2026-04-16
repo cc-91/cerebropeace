@@ -274,7 +274,15 @@ const ChatPage = ({
               </div>
             </div>
           ))}
-          {isTyping && (
+          {isTyping && streamingContent && (
+            <div className="flex justify-start animate-fade-in">
+              <div className="glass rounded-2xl rounded-bl-md px-4 py-3 text-sm leading-relaxed text-foreground max-w-[80%]">
+                {streamingContent}
+                <span className="inline-block w-1.5 h-4 bg-primary/60 animate-pulse ml-0.5 align-text-bottom" />
+              </div>
+            </div>
+          )}
+          {isTyping && !streamingContent && (
             <div className="flex justify-start animate-fade-in">
               <div className="glass rounded-2xl rounded-bl-md">
                 <TypingIndicator />
