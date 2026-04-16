@@ -92,21 +92,22 @@ const AppInner = () => {
   return (
     <Routes>
       <Route path="/" element={<HomePage profile={profile} selectedBot={store.selectedBot} />} />
-      <Route
-        path="/chat"
-        element={
-          <ChatPage
-            profile={profile}
-            selectedBot={store.selectedBot}
-            sessions={store.chatSessions}
-            createChat={store.createChat}
-            addMessage={store.addMessage}
-            editMessage={store.editMessage}
-            deleteMessage={store.deleteMessage}
-            deleteSession={store.deleteSession}
-          />
-        }
-      />
+        <Route
+          path="/chat"
+          element={
+            <ChatPage
+              profile={profile}
+              selectedBot={store.selectedBot}
+              sessions={store.chatSessions}
+              moodLog={store.moodLog}
+              createChat={store.createChat}
+              addMessage={store.addMessage}
+              editMessage={store.editMessage}
+              deleteMessage={store.deleteMessage}
+              deleteSession={store.deleteSession}
+            />
+          }
+        />
       <Route path="/mood" element={<MoodPage moodLog={store.moodLog} onAddMood={store.addMood} />} />
       <Route path="/wellness" element={<WellnessPage />} />
       <Route

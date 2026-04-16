@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Send, Menu, Mic, MicOff, Volume2, VolumeX, Phone, Pencil, Trash2, X, Check } from "lucide-react";
-import type { BotType, ChatMessage, ChatSession, UserProfile } from "@/lib/store";
+import type { BotType, ChatMessage, ChatSession, UserProfile, MoodEntry } from "@/lib/store";
 import { useSpeechToText, useTextToSpeech, useCallMode } from "@/hooks/use-speech";
+import { streamChat } from "@/lib/ai-chat";
 import TypingIndicator from "@/components/TypingIndicator";
 import ChatSidebar from "@/components/ChatSidebar";
 import BottomNav from "@/components/BottomNav";
@@ -13,34 +14,11 @@ import botNeutralImg from "@/assets/bot-neutral.png";
 
 const botImages = { male: botMaleImg, female: botFemaleImg, neutral: botNeutralImg };
 
-const BOT_RESPONSES: Record<BotType, string[]> = {
-  male: [
-    "I hear you, and that's completely valid. Let's think through this together.",
-    "You're stronger than you think. I've got your back on this.",
-    "That takes courage to share. Let me help you break this down step by step.",
-    "I'm here, always. Let's figure out the best path forward together.",
-    "You don't have to carry this alone. Talk to me about what's weighing on you.",
-  ],
-  female: [
-    "Oh, I feel that so deeply. Come here, let's talk about it.",
-    "You're so brave for opening up like this. I'm so proud of you.",
-    "It's okay to feel this way. Your emotions are valid and beautiful.",
-    "I'm wrapping you in the biggest virtual hug right now.",
-    "You deserve so much love and kindness. Let me be here for you today.",
-  ],
-  neutral: [
-    "Thank you for sharing that with me. Let's explore this together.",
-    "I understand. Take a deep breath with me — in... and out.",
-    "Your feelings matter. Let's sit with this for a moment.",
-    "There's no rush. We can take this at whatever pace feels right.",
-    "I'm here to listen, without judgment. What else is on your mind?",
-  ],
-};
-
 interface ChatPageProps {
   profile: UserProfile;
   selectedBot: BotType;
   sessions: ChatSession[];
+  moodLog: MoodEntry[];
   createChat: (bot: BotType) => ChatSession;
   addMessage: (sessionId: string, msg: ChatMessage) => void;
   editMessage: (sessionId: string, messageId: string, newContent: string) => void;
@@ -49,7 +27,7 @@ interface ChatPageProps {
 }
 
 const ChatPage = ({
-  profile, selectedBot, sessions, createChat, addMessage,
+  profile, selectedBot, sessions, moodLog, createChat, addMessage,
   editMessage, deleteMessage, deleteSession,
 }: ChatPageProps) => {
   const [activeId, setActiveId] = useState<string | null>(sessions[0]?.id ?? null);
@@ -58,18 +36,15 @@ const ChatPage = ({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
+  const [streamingContent, setStreamingContent] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const activeSession = sessions.find((s) => s.id === activeId);
+  const latestMood = moodLog[0]?.mood;
 
   // Voice hooks
   const stt = useSpeechToText();
   const tts = useTextToSpeech(selectedBot);
-
-  const getRandomResponse = useCallback(() => {
-    const responses = BOT_RESPONSES[selectedBot];
-    return responses[Math.floor(Math.random() * responses.length)];
-  }, [selectedBot]);
 
   const sendMessage = useCallback(
     async (text: string): Promise<string> => {
@@ -82,15 +57,47 @@ const ChatPage = ({
       const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: text, timestamp: new Date() };
       addMessage(sessionId, userMsg);
       setIsTyping(true);
-      await new Promise((r) => setTimeout(r, 1200 + Math.random() * 1000));
-      const responseText = getRandomResponse();
-      const aiMsg: ChatMessage = { id: crypto.randomUUID(), role: "assistant", content: responseText, timestamp: new Date() };
-      addMessage(sessionId, aiMsg);
-      setIsTyping(false);
-      tts.speak(responseText);
-      return responseText;
+      setStreamingContent("");
+
+      // Build conversation history for context
+      const currentSession = sessions.find((s) => s.id === sessionId);
+      const history = (currentSession?.messages || []).map((m) => ({
+        role: m.role as "user" | "assistant",
+        content: m.content,
+      }));
+      history.push({ role: "user", content: text });
+
+      let fullResponse = "";
+      const finalSessionId = sessionId;
+
+      await streamChat({
+        messages: history,
+        botType: selectedBot,
+        userName: profile.name,
+        aiName: profile.aiName,
+        latestMood,
+        onDelta: (chunk) => {
+          fullResponse += chunk;
+          setStreamingContent(fullResponse);
+        },
+        onDone: () => {
+          setIsTyping(false);
+          setStreamingContent("");
+          const aiMsg: ChatMessage = { id: crypto.randomUUID(), role: "assistant", content: fullResponse, timestamp: new Date() };
+          addMessage(finalSessionId, aiMsg);
+          tts.speak(fullResponse);
+        },
+        onError: (err) => {
+          setIsTyping(false);
+          setStreamingContent("");
+          const aiMsg: ChatMessage = { id: crypto.randomUUID(), role: "assistant", content: `I'm having a moment... please try again 💜 (${err})`, timestamp: new Date() };
+          addMessage(finalSessionId, aiMsg);
+        },
+      });
+
+      return fullResponse;
     },
-    [activeId, selectedBot, createChat, addMessage, getRandomResponse, tts],
+    [activeId, selectedBot, sessions, createChat, addMessage, profile, latestMood, tts],
   );
 
   const callMode = useCallMode(selectedBot, async (text) => {
@@ -267,7 +274,15 @@ const ChatPage = ({
               </div>
             </div>
           ))}
-          {isTyping && (
+          {isTyping && streamingContent && (
+            <div className="flex justify-start animate-fade-in">
+              <div className="glass rounded-2xl rounded-bl-md px-4 py-3 text-sm leading-relaxed text-foreground max-w-[80%]">
+                {streamingContent}
+                <span className="inline-block w-1.5 h-4 bg-primary/60 animate-pulse ml-0.5 align-text-bottom" />
+              </div>
+            </div>
+          )}
+          {isTyping && !streamingContent && (
             <div className="flex justify-start animate-fade-in">
               <div className="glass rounded-2xl rounded-bl-md">
                 <TypingIndicator />
