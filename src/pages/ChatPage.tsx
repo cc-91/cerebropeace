@@ -18,6 +18,7 @@ interface ChatPageProps {
   profile: UserProfile;
   selectedBot: BotType;
   sessions: ChatSession[];
+  moodLog: MoodEntry[];
   createChat: (bot: BotType) => ChatSession;
   addMessage: (sessionId: string, msg: ChatMessage) => void;
   editMessage: (sessionId: string, messageId: string, newContent: string) => void;
@@ -26,7 +27,7 @@ interface ChatPageProps {
 }
 
 const ChatPage = ({
-  profile, selectedBot, sessions, createChat, addMessage,
+  profile, selectedBot, sessions, moodLog, createChat, addMessage,
   editMessage, deleteMessage, deleteSession,
 }: ChatPageProps) => {
   const [activeId, setActiveId] = useState<string | null>(sessions[0]?.id ?? null);
@@ -35,18 +36,15 @@ const ChatPage = ({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
+  const [streamingContent, setStreamingContent] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const activeSession = sessions.find((s) => s.id === activeId);
+  const latestMood = moodLog[0]?.mood;
 
   // Voice hooks
   const stt = useSpeechToText();
   const tts = useTextToSpeech(selectedBot);
-
-  const getRandomResponse = useCallback(() => {
-    const responses = BOT_RESPONSES[selectedBot];
-    return responses[Math.floor(Math.random() * responses.length)];
-  }, [selectedBot]);
 
   const sendMessage = useCallback(
     async (text: string): Promise<string> => {
@@ -59,15 +57,47 @@ const ChatPage = ({
       const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: text, timestamp: new Date() };
       addMessage(sessionId, userMsg);
       setIsTyping(true);
-      await new Promise((r) => setTimeout(r, 1200 + Math.random() * 1000));
-      const responseText = getRandomResponse();
-      const aiMsg: ChatMessage = { id: crypto.randomUUID(), role: "assistant", content: responseText, timestamp: new Date() };
-      addMessage(sessionId, aiMsg);
-      setIsTyping(false);
-      tts.speak(responseText);
-      return responseText;
+      setStreamingContent("");
+
+      // Build conversation history for context
+      const currentSession = sessions.find((s) => s.id === sessionId);
+      const history = (currentSession?.messages || []).map((m) => ({
+        role: m.role as "user" | "assistant",
+        content: m.content,
+      }));
+      history.push({ role: "user", content: text });
+
+      let fullResponse = "";
+      const finalSessionId = sessionId;
+
+      await streamChat({
+        messages: history,
+        botType: selectedBot,
+        userName: profile.name,
+        aiName: profile.aiName,
+        latestMood,
+        onDelta: (chunk) => {
+          fullResponse += chunk;
+          setStreamingContent(fullResponse);
+        },
+        onDone: () => {
+          setIsTyping(false);
+          setStreamingContent("");
+          const aiMsg: ChatMessage = { id: crypto.randomUUID(), role: "assistant", content: fullResponse, timestamp: new Date() };
+          addMessage(finalSessionId, aiMsg);
+          tts.speak(fullResponse);
+        },
+        onError: (err) => {
+          setIsTyping(false);
+          setStreamingContent("");
+          const aiMsg: ChatMessage = { id: crypto.randomUUID(), role: "assistant", content: `I'm having a moment... please try again 💜 (${err})`, timestamp: new Date() };
+          addMessage(finalSessionId, aiMsg);
+        },
+      });
+
+      return fullResponse;
     },
-    [activeId, selectedBot, createChat, addMessage, getRandomResponse, tts],
+    [activeId, selectedBot, sessions, createChat, addMessage, profile, latestMood, tts],
   );
 
   const callMode = useCallMode(selectedBot, async (text) => {
