@@ -19,7 +19,7 @@ interface ChatPageProps {
   selectedBot: BotType;
   sessions: ChatSession[];
   moodLog: MoodEntry[];
-  createChat: (bot: BotType) => ChatSession;
+  createChat: (bot: BotType) => ChatSession | Promise<ChatSession>;
   addMessage: (sessionId: string, msg: ChatMessage) => void;
   editMessage: (sessionId: string, messageId: string, newContent: string) => void;
   deleteMessage: (sessionId: string, messageId: string) => void;
