@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Send, Menu, Mic, MicOff, Volume2, VolumeX, Phone, Pencil, Trash2, X, Check } from "lucide-react";
-import type { BotType, ChatMessage, ChatSession, UserProfile } from "@/lib/store";
+import type { BotType, ChatMessage, ChatSession, UserProfile, MoodEntry } from "@/lib/store";
 import { useSpeechToText, useTextToSpeech, useCallMode } from "@/hooks/use-speech";
+import { streamChat } from "@/lib/ai-chat";
 import TypingIndicator from "@/components/TypingIndicator";
 import ChatSidebar from "@/components/ChatSidebar";
 import BottomNav from "@/components/BottomNav";
@@ -12,30 +13,6 @@ import botFemaleImg from "@/assets/bot-female.png";
 import botNeutralImg from "@/assets/bot-neutral.png";
 
 const botImages = { male: botMaleImg, female: botFemaleImg, neutral: botNeutralImg };
-
-const BOT_RESPONSES: Record<BotType, string[]> = {
-  male: [
-    "I hear you, and that's completely valid. Let's think through this together.",
-    "You're stronger than you think. I've got your back on this.",
-    "That takes courage to share. Let me help you break this down step by step.",
-    "I'm here, always. Let's figure out the best path forward together.",
-    "You don't have to carry this alone. Talk to me about what's weighing on you.",
-  ],
-  female: [
-    "Oh, I feel that so deeply. Come here, let's talk about it.",
-    "You're so brave for opening up like this. I'm so proud of you.",
-    "It's okay to feel this way. Your emotions are valid and beautiful.",
-    "I'm wrapping you in the biggest virtual hug right now.",
-    "You deserve so much love and kindness. Let me be here for you today.",
-  ],
-  neutral: [
-    "Thank you for sharing that with me. Let's explore this together.",
-    "I understand. Take a deep breath with me — in... and out.",
-    "Your feelings matter. Let's sit with this for a moment.",
-    "There's no rush. We can take this at whatever pace feels right.",
-    "I'm here to listen, without judgment. What else is on your mind?",
-  ],
-};
 
 interface ChatPageProps {
   profile: UserProfile;
