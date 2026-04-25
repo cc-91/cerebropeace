@@ -11,6 +11,7 @@ import {
   Shield,
   Send,
   CheckCircle,
+  Instagram,
 } from "lucide-react";
 import type { UserProfile } from "@/lib/store";
 import BottomNav from "@/components/BottomNav";
@@ -202,6 +203,12 @@ const SettingsPage = ({ profile, saveProfile, logout, deleteAccount }: SettingsP
     { icon: User, label: "Edit Profile", desc: "Update your personal info", action: () => setView("edit-profile") },
     { icon: Bell, label: "Notifications", desc: "Reminders & goal alerts", action: () => setView("notifications") },
     { icon: Mail, label: "Contact Us", desc: "Send us a query or concern", action: () => setView("contact") },
+    {
+      icon: Instagram,
+      label: "Follow on Instagram",
+      desc: "@cerebropeace — updates & info",
+      action: () => window.open("https://instagram.com/cerebropeace", "_blank", "noopener,noreferrer"),
+    },
   ];
 
   return (
