@@ -222,6 +222,17 @@ const WelcomePage = ({ onSignIn, onSignUp, onResetPassword }: WelcomePageProps) 
                 {loading ? "Please wait..." : isForgot ? "Send Reset Link" : isLogin ? "Sign In" : "Create Account"}
               </button>
 
+              {!isForgot && (
+                <>
+                  <div className="flex items-center gap-3 py-1">
+                    <div className="flex-1 h-px bg-border" />
+                    <span className="text-xs text-muted-foreground">or</span>
+                    <div className="flex-1 h-px bg-border" />
+                  </div>
+                  <GoogleButton label={isLogin ? "Sign in with Google" : "Sign up with Google"} />
+                </>
+              )}
+
               {isLogin && (
                 <button
                   type="button"
