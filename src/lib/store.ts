@@ -212,7 +212,7 @@ export function useAppStore() {
         if (error) console.error("Failed to save message:", error);
       });
 
-      const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      const updates: { updated_at: string; title?: string } = { updated_at: new Date().toISOString() };
       if (newTitle) updates.title = newTitle;
       supabase.from("chat_sessions").update(updates).eq("id", sessionId).then(({ error }) => {
         if (error) console.error("Failed to update session:", error);
