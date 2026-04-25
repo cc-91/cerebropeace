@@ -11,6 +11,7 @@ import {
   Shield,
   Send,
   CheckCircle,
+  Instagram,
 } from "lucide-react";
 import type { UserProfile } from "@/lib/store";
 import BottomNav from "@/components/BottomNav";
