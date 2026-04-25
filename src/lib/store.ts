@@ -1,4 +1,5 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 export type BotType = "male" | "female" | "neutral";
 
@@ -56,15 +57,86 @@ export function useAppStore() {
     return (localStorage.getItem("cp_bot") as BotType) || null;
   });
 
-  const [chatSessions, setChatSessions] = useState<ChatSession[]>(() => {
-    const saved = localStorage.getItem("cp_chats");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
 
   const [moodLog, setMoodLog] = useState<MoodEntry[]>(() => {
     const saved = localStorage.getItem("cp_moods");
     return saved ? JSON.parse(saved) : [];
   });
+
+  // Load chats from Supabase whenever auth changes
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadChats = async (uid: string) => {
+      const { data: sessions } = await supabase
+        .from("chat_sessions")
+        .select("*")
+        .eq("user_id", uid)
+        .order("updated_at", { ascending: false });
+
+      if (cancelled || !sessions) return;
+
+      const sessionIds = sessions.map((s) => s.id);
+      let messagesBySession: Record<string, ChatMessage[]> = {};
+
+      if (sessionIds.length > 0) {
+        const { data: msgs } = await supabase
+          .from("chat_messages")
+          .select("*")
+          .in("session_id", sessionIds)
+          .order("created_at", { ascending: true });
+
+        if (msgs) {
+          messagesBySession = msgs.reduce((acc, m) => {
+            (acc[m.session_id] ||= []).push({
+              id: m.id,
+              role: m.role as "user" | "assistant",
+              content: m.content,
+              timestamp: new Date(m.created_at),
+            });
+            return acc;
+          }, {} as Record<string, ChatMessage[]>);
+        }
+      }
+
+      const enriched: ChatSession[] = sessions.map((s) => ({
+        id: s.id,
+        title: s.title,
+        botType: (s.bot_type as BotType) || "neutral",
+        createdAt: new Date(s.created_at),
+        messages: messagesBySession[s.id] || [],
+      }));
+
+      if (!cancelled) setChatSessions(enriched);
+    };
+
+    const init = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (cancelled) return;
+      if (user) {
+        setUserId(user.id);
+        loadChats(user.id);
+      } else {
+        setUserId(null);
+        setChatSessions([]);
+      }
+    };
+    init();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
+      const uid = session?.user?.id || null;
+      setUserId(uid);
+      if (uid) loadChats(uid);
+      else setChatSessions([]);
+    });
+
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   const saveProfile = useCallback((p: UserProfile) => {
     setProfile(p);
@@ -98,73 +170,109 @@ export function useAppStore() {
       createdAt: new Date(),
       botType,
     };
-    setChatSessions((prev) => {
-      const updated = [session, ...prev];
-      localStorage.setItem("cp_chats", JSON.stringify(updated));
-      return updated;
-    });
+    setChatSessions((prev) => [session, ...prev]);
+
+    // Persist (fire and forget)
+    if (userId) {
+      supabase.from("chat_sessions").insert({
+        id: session.id,
+        user_id: userId,
+        title: session.title,
+        bot_type: botType,
+      }).then(({ error }) => {
+        if (error) console.error("Failed to save chat session:", error);
+      });
+    }
     return session;
-  }, []);
+  }, [userId]);
 
   const addMessage = useCallback((sessionId: string, message: ChatMessage) => {
+    let newTitle: string | null = null;
     setChatSessions((prev) => {
       const updated = prev.map((s) => {
         if (s.id !== sessionId) return s;
         const messages = [...s.messages, message];
-        const title = s.messages.length === 0 ? message.content.slice(0, 40) + "..." : s.title;
-        return { ...s, messages, title };
+        if (s.messages.length === 0 && message.role === "user") {
+          newTitle = message.content.slice(0, 40) + (message.content.length > 40 ? "..." : "");
+          return { ...s, messages, title: newTitle };
+        }
+        return { ...s, messages };
       });
-      localStorage.setItem("cp_chats", JSON.stringify(updated));
       return updated;
     });
-  }, []);
+
+    if (userId) {
+      supabase.from("chat_messages").insert({
+        id: message.id,
+        session_id: sessionId,
+        user_id: userId,
+        role: message.role,
+        content: message.content,
+      }).then(({ error }) => {
+        if (error) console.error("Failed to save message:", error);
+      });
+
+      const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (newTitle) updates.title = newTitle;
+      supabase.from("chat_sessions").update(updates).eq("id", sessionId).then(({ error }) => {
+        if (error) console.error("Failed to update session:", error);
+      });
+    }
+  }, [userId]);
 
   const editMessage = useCallback((sessionId: string, messageId: string, newContent: string) => {
-    setChatSessions((prev) => {
-      const updated = prev.map((s) => {
-        if (s.id !== sessionId) return s;
-        const messages = s.messages.map((m) =>
-          m.id === messageId ? { ...m, content: newContent } : m
-        );
-        return { ...s, messages };
+    setChatSessions((prev) => prev.map((s) => {
+      if (s.id !== sessionId) return s;
+      const messages = s.messages.map((m) =>
+        m.id === messageId ? { ...m, content: newContent } : m
+      );
+      return { ...s, messages };
+    }));
+
+    if (userId) {
+      supabase.from("chat_messages").update({ content: newContent }).eq("id", messageId).then(({ error }) => {
+        if (error) console.error("Failed to edit message:", error);
       });
-      localStorage.setItem("cp_chats", JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
+    }
+  }, [userId]);
 
   const deleteMessage = useCallback((sessionId: string, messageId: string) => {
-    setChatSessions((prev) => {
-      const updated = prev.map((s) => {
-        if (s.id !== sessionId) return s;
-        const messages = s.messages.filter((m) => m.id !== messageId);
-        return { ...s, messages };
+    setChatSessions((prev) => prev.map((s) => {
+      if (s.id !== sessionId) return s;
+      return { ...s, messages: s.messages.filter((m) => m.id !== messageId) };
+    }));
+
+    if (userId) {
+      supabase.from("chat_messages").delete().eq("id", messageId).then(({ error }) => {
+        if (error) console.error("Failed to delete message:", error);
       });
-      localStorage.setItem("cp_chats", JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
+    }
+  }, [userId]);
 
   const deleteSession = useCallback((sessionId: string) => {
-    setChatSessions((prev) => {
-      const updated = prev.filter((s) => s.id !== sessionId);
-      localStorage.setItem("cp_chats", JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
+    setChatSessions((prev) => prev.filter((s) => s.id !== sessionId));
 
-  const logout = useCallback(() => {
+    if (userId) {
+      supabase.from("chat_messages").delete().eq("session_id", sessionId).then(() => {
+        supabase.from("chat_sessions").delete().eq("id", sessionId).then(({ error }) => {
+          if (error) console.error("Failed to delete session:", error);
+        });
+      });
+    }
+  }, [userId]);
+
+  const logout = useCallback(async () => {
+    await supabase.auth.signOut();
     localStorage.removeItem("cp_profile");
     localStorage.removeItem("cp_bot");
-    localStorage.removeItem("cp_chats");
     localStorage.removeItem("cp_moods");
     window.location.href = "/";
   }, []);
 
-  const deleteAccount = useCallback(() => {
+  const deleteAccount = useCallback(async () => {
+    await supabase.auth.signOut();
     localStorage.removeItem("cp_profile");
     localStorage.removeItem("cp_bot");
-    localStorage.removeItem("cp_chats");
     localStorage.removeItem("cp_moods");
     window.location.href = "/";
   }, []);
