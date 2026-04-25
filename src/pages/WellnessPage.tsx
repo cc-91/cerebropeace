@@ -213,22 +213,16 @@ const WellnessPage = () => {
         {/* Goals */}
         {activeTab === "goals" && (
           <div className="space-y-3 animate-fade-in">
-            <p className="text-sm text-muted-foreground mb-4">Small steps, big impact. ☀️ (+10 ⚡ each)</p>
+            <div className="flex items-center justify-between mb-1">
+              <p className="text-sm text-muted-foreground">Small steps, big impact ☀️ (+10 ⚡ each)</p>
+              <span className="text-[10px] text-muted-foreground font-display flex items-center gap-1">
+                <CalendarDays className="w-3 h-3" /> resets daily
+              </span>
+            </div>
             {GOALS.map((goal, i) => (
               <button
                 key={i}
-                onClick={() => {
-                  setCompletedGoals((prev) => {
-                    const next = new Set(prev);
-                    if (next.has(i)) {
-                      next.delete(i);
-                    } else {
-                      next.add(i);
-                      handleAward("goal_complete");
-                    }
-                    return next;
-                  });
-                }}
+                onClick={() => toggleGoal(i)}
                 className={`
                   w-full glass-card p-4 text-left flex items-center gap-3 transition-all duration-300
                   ${completedGoals.has(i) ? "opacity-60" : "hover:scale-[1.02]"}
@@ -290,6 +284,9 @@ const WellnessPage = () => {
               </div>
             </div>
 
+            {/* Streak calendar */}
+            <StreakCalendar />
+
             {/* Badge grid */}
             <div className="grid grid-cols-2 gap-3">
               {BADGES.map((b) => {
@@ -312,6 +309,7 @@ const WellnessPage = () => {
           </div>
         )}
       </div>
+      <BadgeUnlockModal badge={unlockedBadge} onClose={() => setUnlockedBadge(null)} />
       <AppFooter />
       <BottomNav />
     </div>
