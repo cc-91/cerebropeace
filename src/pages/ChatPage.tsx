@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Send, Menu, Mic, MicOff, Volume2, VolumeX, Phone, Pencil, Trash2, X, Check } from "lucide-react";
 import type { BotType, ChatMessage, ChatSession, UserProfile } from "@/lib/store";
 import { useSpeechToText, useTextToSpeech, useCallMode } from "@/hooks/use-speech";
+import { supabase } from "@/integrations/supabase/client";
 import TypingIndicator from "@/components/TypingIndicator";
 import ChatSidebar from "@/components/ChatSidebar";
 import BottomNav from "@/components/BottomNav";
@@ -12,6 +13,8 @@ import botFemaleImg from "@/assets/bot-female.png";
 import botNeutralImg from "@/assets/bot-neutral.png";
 
 const botImages = { male: botMaleImg, female: botFemaleImg, neutral: botNeutralImg };
+
+const FALLBACK_REPLY = "I'm here with you, always. Take a breath — tell me a little more about what's on your heart. 💜";
 
 const BOT_RESPONSES: Record<BotType, string[]> = {
   male: [
