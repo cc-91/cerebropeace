@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { Play, Pause, RotateCcw, Sparkles, Target, Heart, Award, Lock, Flame } from "lucide-react";
+import { Play, Pause, RotateCcw, Sparkles, Target, Heart, Award, Lock, Flame, CalendarDays } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import AppFooter from "@/components/AppFooter";
-import { useNeuroPoints, BADGES, getEarnedBadges, getNextBadge } from "@/hooks/use-neuropoints";
-import { toast } from "@/hooks/use-toast";
+import BadgeUnlockModal from "@/components/BadgeUnlockModal";
+import StreakCalendar from "@/components/StreakCalendar";
+import { useNeuroPoints, BADGES, getEarnedBadges, getNextBadge, type Badge } from "@/hooks/use-neuropoints";
+import { supabase } from "@/integrations/supabase/client";
 
 const AFFIRMATIONS = [
   "You are worthy of love and happiness. 💜",
@@ -31,18 +33,59 @@ const WellnessPage = () => {
   const [timeLeft, setTimeLeft] = useState(13 * 60);
   const [affirmIndex, setAffirmIndex] = useState(0);
   const [completedGoals, setCompletedGoals] = useState<Set<number>>(new Set());
+  const [unlockedBadge, setUnlockedBadge] = useState<Badge | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval>>();
   const meditationAwardedRef = useRef(false);
 
   const { points, streak, longestStreak, awardPoints } = useNeuroPoints();
 
+  // Load today's completed goals from DB (auto-resets every 24h since filtered by date)
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      if (!cancelled) setUserId(user.id);
+      const today = new Date().toISOString().split("T")[0];
+      const { data } = await supabase
+        .from("daily_goals")
+        .select("goal_index")
+        .eq("user_id", user.id)
+        .eq("completed_date", today);
+      if (!cancelled && data) {
+        setCompletedGoals(new Set(data.map((r) => r.goal_index)));
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
   const handleAward = async (activity: Parameters<typeof awardPoints>[0]) => {
     const newBadge = await awardPoints(activity);
     if (newBadge) {
-      toast({
-        title: `${newBadge.emoji} Badge unlocked: ${newBadge.label}`,
-        description: newBadge.description,
+      setUnlockedBadge(newBadge);
+    }
+  };
+
+  const toggleGoal = async (i: number) => {
+    const isCompleted = completedGoals.has(i);
+    const today = new Date().toISOString().split("T")[0];
+
+    setCompletedGoals((prev) => {
+      const next = new Set(prev);
+      if (isCompleted) next.delete(i); else next.add(i);
+      return next;
+    });
+
+    if (!userId) return;
+    if (isCompleted) {
+      await supabase.from("daily_goals").delete()
+        .eq("user_id", userId).eq("goal_index", i).eq("completed_date", today);
+    } else {
+      await supabase.from("daily_goals").insert({
+        user_id: userId, goal_index: i, completed_date: today,
       });
+      handleAward("goal_complete");
     }
   };
 
