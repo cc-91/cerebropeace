@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Send, Menu, Mic, MicOff, Volume2, VolumeX, Phone, Pencil, Trash2, X, Check } from "lucide-react";
 import type { BotType, ChatMessage, ChatSession, UserProfile } from "@/lib/store";
 import { useSpeechToText, useTextToSpeech, useCallMode } from "@/hooks/use-speech";
+import { supabase } from "@/integrations/supabase/client";
 import TypingIndicator from "@/components/TypingIndicator";
 import ChatSidebar from "@/components/ChatSidebar";
 import BottomNav from "@/components/BottomNav";
@@ -13,29 +14,7 @@ import botNeutralImg from "@/assets/bot-neutral.png";
 
 const botImages = { male: botMaleImg, female: botFemaleImg, neutral: botNeutralImg };
 
-const BOT_RESPONSES: Record<BotType, string[]> = {
-  male: [
-    "I hear you, and that's completely valid. Let's think through this together.",
-    "You're stronger than you think. I've got your back on this.",
-    "That takes courage to share. Let me help you break this down step by step.",
-    "I'm here, always. Let's figure out the best path forward together.",
-    "You don't have to carry this alone. Talk to me about what's weighing on you.",
-  ],
-  female: [
-    "Oh, I feel that so deeply. Come here, let's talk about it.",
-    "You're so brave for opening up like this. I'm so proud of you.",
-    "It's okay to feel this way. Your emotions are valid and beautiful.",
-    "I'm wrapping you in the biggest virtual hug right now.",
-    "You deserve so much love and kindness. Let me be here for you today.",
-  ],
-  neutral: [
-    "Thank you for sharing that with me. Let's explore this together.",
-    "I understand. Take a deep breath with me — in... and out.",
-    "Your feelings matter. Let's sit with this for a moment.",
-    "There's no rush. We can take this at whatever pace feels right.",
-    "I'm here to listen, without judgment. What else is on your mind?",
-  ],
-};
+const FALLBACK_REPLY = "I'm here with you, always. Take a breath — tell me a little more about what's on your heart. 💜";
 
 interface ChatPageProps {
   profile: UserProfile;
@@ -66,31 +45,52 @@ const ChatPage = ({
   const stt = useSpeechToText();
   const tts = useTextToSpeech(selectedBot);
 
-  const getRandomResponse = useCallback(() => {
-    const responses = BOT_RESPONSES[selectedBot];
-    return responses[Math.floor(Math.random() * responses.length)];
-  }, [selectedBot]);
-
   const sendMessage = useCallback(
     async (text: string): Promise<string> => {
       let sessionId = activeId;
+      let history: ChatMessage[] = activeSession?.messages ?? [];
       if (!sessionId) {
         const s = createChat(selectedBot);
         sessionId = s.id;
         setActiveId(s.id);
+        history = [];
       }
       const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: text, timestamp: new Date() };
       addMessage(sessionId, userMsg);
       setIsTyping(true);
-      await new Promise((r) => setTimeout(r, 1200 + Math.random() * 1000));
-      const responseText = getRandomResponse();
+
+      let responseText = FALLBACK_REPLY;
+      try {
+        const payloadMessages = [...history, userMsg].map((m) => ({
+          role: m.role,
+          content: m.content,
+        }));
+        const { data, error } = await supabase.functions.invoke("chat", {
+          body: {
+            messages: payloadMessages,
+            bot: selectedBot,
+            userName: profile.name,
+            aiName: profile.aiName,
+          },
+        });
+        if (error) {
+          console.error("chat invoke error:", error);
+        } else if (data?.reply) {
+          responseText = data.reply;
+        } else if (data?.error) {
+          responseText = data.error;
+        }
+      } catch (err) {
+        console.error("chat call failed:", err);
+      }
+
       const aiMsg: ChatMessage = { id: crypto.randomUUID(), role: "assistant", content: responseText, timestamp: new Date() };
       addMessage(sessionId, aiMsg);
       setIsTyping(false);
       tts.speak(responseText);
       return responseText;
     },
-    [activeId, selectedBot, createChat, addMessage, getRandomResponse, tts],
+    [activeId, activeSession, selectedBot, createChat, addMessage, tts, profile.name, profile.aiName],
   );
 
   const callMode = useCallMode(selectedBot, async (text) => {
