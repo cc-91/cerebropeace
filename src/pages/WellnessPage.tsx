@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from "react";
-import { Play, Pause, RotateCcw, Sparkles, Target, Heart } from "lucide-react";
+import { Play, Pause, RotateCcw, Sparkles, Target, Heart, Award, Lock, Flame } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import AppFooter from "@/components/AppFooter";
+import { useNeuroPoints, BADGES, getEarnedBadges, getNextBadge } from "@/hooks/use-neuropoints";
+import { toast } from "@/hooks/use-toast";
 
 const AFFIRMATIONS = [
   "You are worthy of love and happiness. 💜",
@@ -24,12 +26,25 @@ const GOALS = [
 ];
 
 const WellnessPage = () => {
-  const [activeTab, setActiveTab] = useState<"meditate" | "affirm" | "goals">("meditate");
+  const [activeTab, setActiveTab] = useState<"meditate" | "affirm" | "goals" | "badges">("meditate");
   const [meditating, setMeditating] = useState(false);
   const [timeLeft, setTimeLeft] = useState(13 * 60);
   const [affirmIndex, setAffirmIndex] = useState(0);
   const [completedGoals, setCompletedGoals] = useState<Set<number>>(new Set());
   const intervalRef = useRef<ReturnType<typeof setInterval>>();
+  const meditationAwardedRef = useRef(false);
+
+  const { points, streak, longestStreak, awardPoints } = useNeuroPoints();
+
+  const handleAward = async (activity: Parameters<typeof awardPoints>[0]) => {
+    const newBadge = await awardPoints(activity);
+    if (newBadge) {
+      toast({
+        title: `${newBadge.emoji} Badge unlocked: ${newBadge.label}`,
+        description: newBadge.description,
+      });
+    }
+  };
 
   useEffect(() => {
     if (meditating && timeLeft > 0) {
@@ -39,10 +54,14 @@ const WellnessPage = () => {
   }, [meditating, timeLeft]);
 
   useEffect(() => {
-    if (timeLeft <= 0) {
+    if (timeLeft <= 0 && !meditationAwardedRef.current && meditating) {
       setMeditating(false);
       clearInterval(intervalRef.current);
+      meditationAwardedRef.current = true;
+      handleAward("meditation");
     }
+    if (timeLeft === 13 * 60) meditationAwardedRef.current = false;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLeft]);
 
   const formatTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
@@ -51,7 +70,14 @@ const WellnessPage = () => {
     { key: "meditate" as const, label: "Meditate", icon: Heart },
     { key: "affirm" as const, label: "Affirm", icon: Sparkles },
     { key: "goals" as const, label: "Goals", icon: Target },
+    { key: "badges" as const, label: "Badges", icon: Award },
   ];
+
+  const earned = getEarnedBadges(points);
+  const next = getNextBadge(points);
+  const progressToNext = next
+    ? Math.min(100, Math.round(((points - (earned[earned.length - 1]?.threshold || 0)) / (next.threshold - (earned[earned.length - 1]?.threshold || 0))) * 100))
+    : 100;
 
   return (
     <div className="min-h-screen gradient-page pb-20">
@@ -63,14 +89,26 @@ const WellnessPage = () => {
           Nurture your mind, one moment at a time.
         </p>
 
+        {/* NeuroPoints summary */}
+        <div className="glass-card p-4 mb-6 flex items-center justify-between animate-slide-up">
+          <div>
+            <p className="text-xs text-muted-foreground font-display">NeuroPoints</p>
+            <p className="text-2xl font-display font-bold text-foreground">{points} <span className="text-sm">⚡</span></p>
+          </div>
+          <div className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-accent/20">
+            <Flame className="w-4 h-4 text-accent-foreground" />
+            <span className="text-xs font-display font-semibold text-foreground">{streak} day{streak === 1 ? "" : "s"}</span>
+          </div>
+        </div>
+
         {/* Tabs */}
-        <div className="flex gap-2 mb-8">
+        <div className="flex gap-2 mb-8 overflow-x-auto">
           {tabs.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
               onClick={() => setActiveTab(key)}
               className={`
-                flex-1 py-3 rounded-2xl flex items-center justify-center gap-2 font-display text-sm font-medium transition-all duration-300
+                flex-1 min-w-[80px] py-3 rounded-2xl flex items-center justify-center gap-2 font-display text-sm font-medium transition-all duration-300
                 ${activeTab === key ? "glass-strong text-foreground shadow-lg" : "text-muted-foreground hover:text-foreground"}
               `}
             >
@@ -97,12 +135,13 @@ const WellnessPage = () => {
                 {meditating ? "Pause" : "Start"}
               </button>
               <button
-                onClick={() => { setMeditating(false); setTimeLeft(13 * 60); }}
+                onClick={() => { setMeditating(false); setTimeLeft(13 * 60); meditationAwardedRef.current = false; }}
                 className="p-3 rounded-2xl glass hover:scale-105 transition-all"
               >
                 <RotateCcw className="w-5 h-5 text-muted-foreground" />
               </button>
             </div>
+            <p className="text-xs text-muted-foreground mt-4">Complete a session for +15 ⚡ NeuroPoints</p>
           </div>
         )}
 
@@ -116,26 +155,37 @@ const WellnessPage = () => {
               </p>
             </div>
             <button
-              onClick={() => setAffirmIndex((i) => (i + 1) % AFFIRMATIONS.length)}
+              onClick={() => {
+                setAffirmIndex((i) => (i + 1) % AFFIRMATIONS.length);
+                handleAward("affirmation");
+              }}
               className="px-8 py-3 rounded-2xl gradient-blush text-accent-foreground font-display font-semibold hover:scale-105 transition-all shadow-lg"
             >
               Next affirmation ✨
             </button>
+            <p className="text-xs text-muted-foreground mt-4">+3 ⚡ per affirmation read</p>
           </div>
         )}
 
         {/* Goals */}
         {activeTab === "goals" && (
           <div className="space-y-3 animate-fade-in">
-            <p className="text-sm text-muted-foreground mb-4">Small steps, big impact. ☀️</p>
+            <p className="text-sm text-muted-foreground mb-4">Small steps, big impact. ☀️ (+10 ⚡ each)</p>
             {GOALS.map((goal, i) => (
               <button
                 key={i}
-                onClick={() => setCompletedGoals((prev) => {
-                  const next = new Set(prev);
-                  next.has(i) ? next.delete(i) : next.add(i);
-                  return next;
-                })}
+                onClick={() => {
+                  setCompletedGoals((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(i)) {
+                      next.delete(i);
+                    } else {
+                      next.add(i);
+                      handleAward("goal_complete");
+                    }
+                    return next;
+                  });
+                }}
                 className={`
                   w-full glass-card p-4 text-left flex items-center gap-3 transition-all duration-300
                   ${completedGoals.has(i) ? "opacity-60" : "hover:scale-[1.02]"}
@@ -155,6 +205,67 @@ const WellnessPage = () => {
                 </span>
               </button>
             ))}
+          </div>
+        )}
+
+        {/* Badges */}
+        {activeTab === "badges" && (
+          <div className="space-y-4 animate-fade-in">
+            {/* Progress to next */}
+            {next ? (
+              <div className="glass-card p-4">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-display text-muted-foreground">Next: {next.emoji} {next.label}</span>
+                  <span className="text-xs font-display font-semibold text-foreground">{points} / {next.threshold}</span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-border overflow-hidden">
+                  <div
+                    className="h-full gradient-lavender transition-all duration-500"
+                    style={{ width: `${progressToNext}%` }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="glass-card p-4 text-center">
+                <p className="text-sm font-display font-semibold text-foreground">👑 You've unlocked every badge!</p>
+              </div>
+            )}
+
+            {/* Stats */}
+            <div className="grid grid-cols-3 gap-2">
+              <div className="glass-card p-3 text-center">
+                <p className="text-xl font-display font-bold text-foreground">{points}</p>
+                <p className="text-[10px] text-muted-foreground">Points</p>
+              </div>
+              <div className="glass-card p-3 text-center">
+                <p className="text-xl font-display font-bold text-foreground">{streak}</p>
+                <p className="text-[10px] text-muted-foreground">Day streak</p>
+              </div>
+              <div className="glass-card p-3 text-center">
+                <p className="text-xl font-display font-bold text-foreground">{longestStreak}</p>
+                <p className="text-[10px] text-muted-foreground">Longest</p>
+              </div>
+            </div>
+
+            {/* Badge grid */}
+            <div className="grid grid-cols-2 gap-3">
+              {BADGES.map((b) => {
+                const unlocked = points >= b.threshold;
+                return (
+                  <div
+                    key={b.threshold}
+                    className={`glass-card p-4 text-center transition-all ${unlocked ? "ring-2 ring-primary/30" : "opacity-50"}`}
+                  >
+                    <div className={`w-14 h-14 mx-auto rounded-2xl ${unlocked ? b.color : "bg-muted"} flex items-center justify-center mb-2 text-2xl`}>
+                      {unlocked ? b.emoji : <Lock className="w-5 h-5 text-muted-foreground" />}
+                    </div>
+                    <p className="text-sm font-display font-bold text-foreground">{b.label}</p>
+                    <p className="text-[10px] text-muted-foreground mt-1">{b.threshold} ⚡</p>
+                    <p className="text-[10px] text-muted-foreground mt-1">{b.description}</p>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
