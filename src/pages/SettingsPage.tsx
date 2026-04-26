@@ -14,6 +14,8 @@ import {
   Instagram,
 } from "lucide-react";
 import type { UserProfile } from "@/lib/store";
+import { getAvatarSrc } from "@/lib/avatars";
+import AvatarPicker from "@/components/AvatarPicker";
 import BottomNav from "@/components/BottomNav";
 import AppFooter from "@/components/AppFooter";
 
