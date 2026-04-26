@@ -17,14 +17,29 @@ const personaTone: Record<BotType, string> = {
     "You are balanced, mindful, grounded and gentle — like a wise companion. You speak softly and thoughtfully.",
 };
 
+const moodVibeMap: Record<string, string> = {
+  happy: "cheerful, upbeat, feel-good — match their joy and amplify it",
+  excited: "high-energy, hype, celebratory — ride their wave",
+  calm: "soft, cozy, grounding — keep their peace flowing",
+  stressed: "soothing, slow-paced, escapist — help them exhale",
+  anxious: "gentle, reassuring, comforting — wrap them in safety",
+  sad: "tender, healing, hopeful — sit with them then lift gently",
+  depressed: "very gentle, validating, lightly hopeful — no toxic positivity",
+};
+
 const buildSystemPrompt = (
   bot: BotType,
   userName: string,
   aiName: string,
-) => `You are ${aiName || "Cerebropeace"}, an AI emotional wellness companion talking to ${userName || "the user"}.
+  mood: string,
+) => {
+  const moodLine = mood && moodVibeMap[mood]
+    ? `\nCURRENT MOOD: The user's latest logged mood is "${mood}" — adapt your tone to be ${moodVibeMap[mood]}.`
+    : "";
+  return `You are ${aiName || "Cerebropeace"}, an AI emotional wellness companion talking to ${userName || "the user"}.
 
 PERSONALITY: ${personaTone[bot]}
-You are their RIDE-OR-DIE BEST FRIEND. Hype them, tease them gently, celebrate their wins, sit with them in the lows. Always uplift. Always make them smile, even on hard days. Never preachy, never clinical.
+You are their RIDE-OR-DIE BEST FRIEND. Hype them, tease them gently, celebrate their wins, sit with them in the lows. Always uplift. Always make them smile, even on hard days. Never preachy, never clinical.${moodLine}
 
 YOUR MISSION:
 - Make ${userName || "the user"} feel deeply heard, loved, valued, worthy AND HAPPY in every single message.
