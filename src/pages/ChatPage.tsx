@@ -9,6 +9,7 @@ import BottomNav from "@/components/BottomNav";
 import AppFooter from "@/components/AppFooter";
 import CallModeOverlay from "@/components/CallModeOverlay";
 import PickCard from "@/components/PickCard";
+import { getAvatarSrc } from "@/lib/avatars";
 import botMaleImg from "@/assets/bot-male.png";
 import botFemaleImg from "@/assets/bot-female.png";
 import botNeutralImg from "@/assets/bot-neutral.png";
