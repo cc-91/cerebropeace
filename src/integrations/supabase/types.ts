@@ -170,6 +170,7 @@ export type Database = {
         Row: {
           age: string | null
           ai_name: string | null
+          avatar_id: string | null
           country: string | null
           created_at: string
           gender: string | null
@@ -181,6 +182,7 @@ export type Database = {
         Insert: {
           age?: string | null
           ai_name?: string | null
+          avatar_id?: string | null
           country?: string | null
           created_at?: string
           gender?: string | null
@@ -192,6 +194,7 @@ export type Database = {
         Update: {
           age?: string | null
           ai_name?: string | null
+          avatar_id?: string | null
           country?: string | null
           created_at?: string
           gender?: string | null

@@ -32,6 +32,7 @@ export function useAuth() {
         gender: data.gender || "",
         age: data.age || "",
         country: data.country || "",
+        avatarId: (data as any).avatar_id || "a1",
       };
       setState((s) => ({
         ...s,
@@ -102,9 +103,10 @@ export function useAuth() {
         gender: p.gender,
         age: p.age,
         country: p.country,
+        avatar_id: p.avatarId || "a1",
         onboarded: true,
         updated_at: new Date().toISOString(),
-      });
+      } as any);
       if (!error) {
         setState((s) => ({ ...s, profile: p, onboarded: true }));
       }

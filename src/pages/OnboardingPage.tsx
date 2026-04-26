@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { UserProfile } from "@/lib/store";
 import AppFooter from "@/components/AppFooter";
+import AvatarPicker from "@/components/AvatarPicker";
+import { DEFAULT_AVATAR_ID } from "@/lib/avatars";
 
 const COUNTRIES = [
   "United States", "United Kingdom", "Canada", "Australia", "India", "Germany",
@@ -16,7 +18,7 @@ interface OnboardingPageProps {
 const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<UserProfile>({
-    name: "", aiName: "", gender: "", age: "", country: "",
+    name: "", aiName: "", gender: "", age: "", country: "", avatarId: DEFAULT_AVATAR_ID,
   });
 
   const update = (key: keyof UserProfile, value: string) =>
@@ -28,6 +30,7 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
     form.gender.length > 0,
     form.age.length > 0 && parseInt(form.age) > 0,
     form.country.length > 0,
+    !!form.avatarId,
   ];
 
   const steps = [
@@ -111,6 +114,16 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
             </button>
           ))}
         </div>
+      ),
+    },
+    {
+      title: "Pick your avatar 💜",
+      subtitle: "Your soft, personal identity in chats",
+      input: (
+        <AvatarPicker
+          value={form.avatarId}
+          onChange={(id) => update("avatarId", id)}
+        />
       ),
     },
   ];

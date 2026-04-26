@@ -11,6 +11,7 @@ export interface UserProfile {
   gender: string;
   age: string;
   country: string;
+  avatarId?: string;
 }
 
 export interface EntertainmentPick {

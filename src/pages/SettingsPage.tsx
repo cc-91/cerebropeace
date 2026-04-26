@@ -14,6 +14,8 @@ import {
   Instagram,
 } from "lucide-react";
 import type { UserProfile } from "@/lib/store";
+import { getAvatarSrc } from "@/lib/avatars";
+import AvatarPicker from "@/components/AvatarPicker";
 import BottomNav from "@/components/BottomNav";
 import AppFooter from "@/components/AppFooter";
 
@@ -75,6 +77,14 @@ const SettingsPage = ({ profile, saveProfile, logout, deleteAccount }: SettingsP
           </button>
           <h1 className="text-2xl font-display font-bold text-foreground mb-6 animate-slide-up">Edit Profile ✏️</h1>
           <div className="space-y-4 animate-slide-up">
+            <div>
+              <label className="text-xs font-display font-medium text-muted-foreground mb-2 block">Profile Avatar</label>
+              <AvatarPicker
+                value={editForm.avatarId}
+                onChange={(id) => setEditForm(f => ({ ...f, avatarId: id }))}
+                compact
+              />
+            </div>
             <div>
               <label className="text-xs font-display font-medium text-muted-foreground mb-1 block">Your Name</label>
               <input value={editForm.name} onChange={(e) => setEditForm(f => ({ ...f, name: e.target.value }))}
@@ -221,9 +231,14 @@ const SettingsPage = ({ profile, saveProfile, logout, deleteAccount }: SettingsP
         {/* Profile summary */}
         <div className="glass-card p-5 mb-6 animate-slide-up">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl gradient-lavender flex items-center justify-center text-primary-foreground font-display font-bold text-xl">
-              {profile.name.charAt(0).toUpperCase()}
-            </div>
+            <img
+              src={getAvatarSrc(profile.avatarId)}
+              alt="Your avatar"
+              loading="lazy"
+              width={56}
+              height={56}
+              className="w-14 h-14 rounded-2xl object-cover ring-2 ring-primary/30 shadow-sm"
+            />
             <div>
               <h2 className="font-display font-bold text-foreground">{profile.name}</h2>
               <p className="text-xs text-muted-foreground">{profile.gender} · {profile.age}y · {profile.country}</p>
