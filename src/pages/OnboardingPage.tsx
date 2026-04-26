@@ -116,6 +116,16 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
         </div>
       ),
     },
+    {
+      title: "Pick your avatar 💜",
+      subtitle: "Your soft, personal identity in chats",
+      input: (
+        <AvatarPicker
+          value={form.avatarId}
+          onChange={(id) => update("avatarId", id)}
+        />
+      ),
+    },
   ];
 
   const handleNext = async () => {
