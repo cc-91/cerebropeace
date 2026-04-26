@@ -203,12 +203,6 @@ const SettingsPage = ({ profile, saveProfile, logout, deleteAccount }: SettingsP
     { icon: User, label: "Edit Profile", desc: "Update your personal info", action: () => setView("edit-profile") },
     { icon: Bell, label: "Notifications", desc: "Reminders & goal alerts", action: () => setView("notifications") },
     { icon: Mail, label: "Contact Us", desc: "Send us a query or concern", action: () => setView("contact") },
-    {
-      icon: Instagram,
-      label: "Follow on Instagram",
-      desc: "@cerebropeace — updates & info",
-      action: () => window.open("https://instagram.com/cerebropeace", "_blank", "noopener,noreferrer"),
-    },
   ];
 
   return (
@@ -245,6 +239,23 @@ const SettingsPage = ({ profile, saveProfile, logout, deleteAccount }: SettingsP
               <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </button>
           ))}
+
+          {/* Instagram — real anchor for reliable redirect on all devices */}
+          <a
+            href="https://instagram.com/cerebropeace"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full glass-card p-4 flex items-center gap-4 text-left hover:scale-[1.02] transition-all duration-300 no-underline"
+          >
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-pink-400/30 via-fuchsia-400/30 to-amber-300/30 flex items-center justify-center shrink-0">
+              <Instagram className="w-5 h-5 text-primary" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-display font-semibold text-foreground text-sm">Follow on Instagram</h3>
+              <p className="text-xs text-muted-foreground">@cerebropeace — updates & info</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </a>
         </div>
 
         {/* Danger zone */}

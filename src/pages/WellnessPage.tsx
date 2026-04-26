@@ -132,15 +132,36 @@ const WellnessPage = () => {
           Nurture your mind, one moment at a time.
         </p>
 
-        {/* NeuroPoints summary */}
-        <div className="glass-card p-4 mb-6 flex items-center justify-between animate-slide-up">
-          <div>
-            <p className="text-xs text-muted-foreground font-display">NeuroPoints</p>
-            <p className="text-2xl font-display font-bold text-foreground">{points} <span className="text-sm">⚡</span></p>
+        {/* Streak Stats Panel */}
+        <div className="glass-card p-4 mb-6 animate-slide-up">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <Flame className="w-4 h-4 text-accent-foreground" />
+              <h2 className="text-sm font-display font-semibold text-foreground">Your Streak Stats</h2>
+            </div>
+            {next && (
+              <span className="text-[10px] font-display text-muted-foreground">
+                Next: {next.emoji} in {next.threshold - points} ⚡
+              </span>
+            )}
           </div>
-          <div className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-accent/20">
-            <Flame className="w-4 h-4 text-accent-foreground" />
-            <span className="text-xs font-display font-semibold text-foreground">{streak} day{streak === 1 ? "" : "s"}</span>
+          <div className="grid grid-cols-4 gap-2">
+            <div className="rounded-2xl bg-primary/10 p-2.5 text-center">
+              <p className="text-lg font-display font-bold text-foreground leading-tight">{points}</p>
+              <p className="text-[10px] text-muted-foreground font-display">⚡ Points</p>
+            </div>
+            <div className="rounded-2xl bg-accent/20 p-2.5 text-center">
+              <p className="text-lg font-display font-bold text-foreground leading-tight">{streak}</p>
+              <p className="text-[10px] text-muted-foreground font-display">🔥 Current</p>
+            </div>
+            <div className="rounded-2xl bg-secondary/40 p-2.5 text-center">
+              <p className="text-lg font-display font-bold text-foreground leading-tight">{longestStreak}</p>
+              <p className="text-[10px] text-muted-foreground font-display">🏆 Longest</p>
+            </div>
+            <div className="rounded-2xl bg-muted/40 p-2.5 text-center">
+              <p className="text-lg font-display font-bold text-foreground leading-tight">{earned.length}</p>
+              <p className="text-[10px] text-muted-foreground font-display">🎖 Badges</p>
+            </div>
           </div>
         </div>
 

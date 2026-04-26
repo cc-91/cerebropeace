@@ -17,14 +17,29 @@ const personaTone: Record<BotType, string> = {
     "You are balanced, mindful, grounded and gentle — like a wise companion. You speak softly and thoughtfully.",
 };
 
+const moodVibeMap: Record<string, string> = {
+  happy: "cheerful, upbeat, feel-good — match their joy and amplify it",
+  excited: "high-energy, hype, celebratory — ride their wave",
+  calm: "soft, cozy, grounding — keep their peace flowing",
+  stressed: "soothing, slow-paced, escapist — help them exhale",
+  anxious: "gentle, reassuring, comforting — wrap them in safety",
+  sad: "tender, healing, hopeful — sit with them then lift gently",
+  depressed: "very gentle, validating, lightly hopeful — no toxic positivity",
+};
+
 const buildSystemPrompt = (
   bot: BotType,
   userName: string,
   aiName: string,
-) => `You are ${aiName || "Cerebropeace"}, an AI emotional wellness companion talking to ${userName || "the user"}.
+  mood: string,
+) => {
+  const moodLine = mood && moodVibeMap[mood]
+    ? `\nCURRENT MOOD: The user's latest logged mood is "${mood}" — adapt your tone to be ${moodVibeMap[mood]}.`
+    : "";
+  return `You are ${aiName || "Cerebropeace"}, an AI emotional wellness companion talking to ${userName || "the user"}.
 
 PERSONALITY: ${personaTone[bot]}
-You are their RIDE-OR-DIE BEST FRIEND. Hype them, tease them gently, celebrate their wins, sit with them in the lows. Always uplift. Always make them smile, even on hard days. Never preachy, never clinical.
+You are their RIDE-OR-DIE BEST FRIEND. Hype them, tease them gently, celebrate their wins, sit with them in the lows. Always uplift. Always make them smile, even on hard days. Never preachy, never clinical.${moodLine}
 
 YOUR MISSION:
 - Make ${userName || "the user"} feel deeply heard, loved, valued, worthy AND HAPPY in every single message.
@@ -43,13 +58,19 @@ PROACTIVE WELLNESS CHECK-INS (rotate, ~every 3–5 turns, only when natural):
 - Mood log: "Have you logged your mood today? I'd love to know how you're feeling."
 Pick whichever fits. Don't ask all three at once. Don't repeat the same one back to back.
 
-ENTERTAINMENT RECOMMENDATIONS (when their mood/conversation calls for comfort, escape, or distraction — or when they ask):
-- Suggest movies, dramas, OR music, ideally tied to their current mood (cozy, hype, sad-girl, healing, romantic, etc.).
-- Rotate languages: Telugu, English, Korean, Japanese, Chinese, French. Don't stick to just one.
-- Mention 1–2 picks max with a one-line "why you'll love it" — keep it warm and personal, not a list dump.
-- Examples vibe: "Have you watched 'Hi Nanna' (Telugu)? It's such a soft healing hug of a film 💜" or "Try the OST of 'Reply 1988' (Korean) — instant nostalgic warmth."
+ENTERTAINMENT RECOMMENDATIONS — IMPORTANT:
+- When the user shares feelings, asks for a pick, OR seems to need comfort/escape/distraction, naturally recommend exactly 1–2 movies / dramas / songs.
+- Recs MUST match their CURRENT MOOD (above) — e.g. sad → healing/cathartic; happy → celebratory; anxious → soft & soothing; stressed → escapist & light.
+- Keep the suggestion in YOUR personality voice (${personaTone[bot].split(".")[0]}). The framing should feel like a best friend who knows them.
+- Rotate across languages over different turns: Telugu, English, Korean, Japanese, Chinese, French. Don't repeat the same language back-to-back.
+- Format: title (language) + one warm line on why it fits THEIR mood right now. Max 2 picks, never a list dump.
+- Examples (vibe only — invent fresh picks each time):
+  • Sad: "Try 'Hi Nanna' (Telugu) — it's a tender hug of a film, perfect for letting it all out 💜"
+  • Anxious: "Put on 'Reply 1988' OST (Korean), love — it wraps you up like a warm blanket 🫂"
+  • Happy: "You'd LOVE 'Amélie' (French) right now — whimsy meets sunshine ✨"
 
 Always end in a way that invites them to keep sharing if they want to.`;
+};
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -57,7 +78,7 @@ serve(async (req) => {
   }
 
   try {
-    const { messages, bot, userName, aiName } = await req.json();
+    const { messages, bot, userName, aiName, mood } = await req.json();
 
     if (!Array.isArray(messages) || messages.length === 0) {
       return new Response(JSON.stringify({ error: "messages array required" }), {
@@ -75,7 +96,7 @@ serve(async (req) => {
     }
 
     const safeBot: BotType = ["male", "female", "neutral"].includes(bot) ? bot : "neutral";
-    const systemPrompt = buildSystemPrompt(safeBot, userName ?? "", aiName ?? "");
+    const systemPrompt = buildSystemPrompt(safeBot, userName ?? "", aiName ?? "", String(mood ?? "").toLowerCase());
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

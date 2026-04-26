@@ -25,11 +25,12 @@ interface ChatPageProps {
   editMessage: (sessionId: string, messageId: string, newContent: string) => void;
   deleteMessage: (sessionId: string, messageId: string) => void;
   deleteSession: (sessionId: string) => void;
+  currentMood: string | null;
 }
 
 const ChatPage = ({
   profile, selectedBot, sessions, createChat, addMessage,
-  editMessage, deleteMessage, deleteSession,
+  editMessage, deleteMessage, deleteSession, currentMood,
 }: ChatPageProps) => {
   const [activeId, setActiveId] = useState<string | null>(sessions[0]?.id ?? null);
   const [input, setInput] = useState("");
@@ -71,6 +72,7 @@ const ChatPage = ({
             bot: selectedBot,
             userName: profile.name,
             aiName: profile.aiName,
+            mood: currentMood,
           },
         });
         if (error) {
@@ -90,7 +92,7 @@ const ChatPage = ({
       tts.speak(responseText);
       return responseText;
     },
-    [activeId, activeSession, selectedBot, createChat, addMessage, tts, profile.name, profile.aiName],
+    [activeId, activeSession, selectedBot, createChat, addMessage, tts, profile.name, profile.aiName, currentMood],
   );
 
   const callMode = useCallMode(selectedBot, async (text) => {
