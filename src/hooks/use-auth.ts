@@ -103,9 +103,10 @@ export function useAuth() {
         gender: p.gender,
         age: p.age,
         country: p.country,
+        avatar_id: p.avatarId || "a1",
         onboarded: true,
         updated_at: new Date().toISOString(),
-      });
+      } as any);
       if (!error) {
         setState((s) => ({ ...s, profile: p, onboarded: true }));
       }
