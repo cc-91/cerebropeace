@@ -104,6 +104,7 @@ const AppInner = () => {
             editMessage={store.editMessage}
             deleteMessage={store.deleteMessage}
             deleteSession={store.deleteSession}
+            currentMood={store.moodLog[0]?.mood ?? null}
           />
         }
       />
