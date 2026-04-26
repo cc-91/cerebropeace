@@ -78,6 +78,14 @@ const SettingsPage = ({ profile, saveProfile, logout, deleteAccount }: SettingsP
           <h1 className="text-2xl font-display font-bold text-foreground mb-6 animate-slide-up">Edit Profile ✏️</h1>
           <div className="space-y-4 animate-slide-up">
             <div>
+              <label className="text-xs font-display font-medium text-muted-foreground mb-2 block">Profile Avatar</label>
+              <AvatarPicker
+                value={editForm.avatarId}
+                onChange={(id) => setEditForm(f => ({ ...f, avatarId: id }))}
+                compact
+              />
+            </div>
+            <div>
               <label className="text-xs font-display font-medium text-muted-foreground mb-1 block">Your Name</label>
               <input value={editForm.name} onChange={(e) => setEditForm(f => ({ ...f, name: e.target.value }))}
                 className="w-full p-4 rounded-2xl glass text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all text-sm" />
