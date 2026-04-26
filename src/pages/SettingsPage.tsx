@@ -48,8 +48,9 @@ const SettingsPage = ({ profile, saveProfile, logout, deleteAccount }: SettingsP
   const [contactSent, setContactSent] = useState(false);
 
   const handleSaveProfile = () => {
-    if (editForm.name.trim() && editForm.aiName.trim()) {
-      saveProfile(editForm);
+    if (editForm.name.trim()) {
+      // gender + aiName are locked from onboarding, preserve originals
+      saveProfile({ ...editForm, aiName: profile.aiName, gender: profile.gender });
       setView("main");
     }
   };
@@ -80,20 +81,26 @@ const SettingsPage = ({ profile, saveProfile, logout, deleteAccount }: SettingsP
                 className="w-full p-4 rounded-2xl glass text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all text-sm" />
             </div>
             <div>
-              <label className="text-xs font-display font-medium text-muted-foreground mb-1 block">AI Companion Name</label>
-              <input value={editForm.aiName} onChange={(e) => setEditForm(f => ({ ...f, aiName: e.target.value }))}
-                className="w-full p-4 rounded-2xl glass text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all text-sm" />
+              <label className="text-xs font-display font-medium text-muted-foreground mb-1 block flex items-center gap-1">
+                AI Companion Name <span className="text-[10px] opacity-70">(locked)</span>
+              </label>
+              <input value={profile.aiName} disabled readOnly
+                className="w-full p-4 rounded-2xl glass text-muted-foreground placeholder:text-muted-foreground focus:outline-none transition-all text-sm cursor-not-allowed opacity-70" />
+              <p className="text-[11px] text-muted-foreground mt-1">Set during onboarding and can't be changed.</p>
             </div>
             <div>
-              <label className="text-xs font-display font-medium text-muted-foreground mb-1 block">Gender</label>
+              <label className="text-xs font-display font-medium text-muted-foreground mb-1 block flex items-center gap-1">
+                Gender <span className="text-[10px] opacity-70">(locked)</span>
+              </label>
               <div className="flex gap-2">
                 {["Male", "Female", "Non-binary"].map(g => (
-                  <button key={g} onClick={() => setEditForm(f => ({ ...f, gender: g }))}
-                    className={`flex-1 p-3 rounded-xl text-sm font-display transition-all ${editForm.gender === g ? "glass-strong ring-2 ring-primary/40 font-semibold" : "glass"}`}>
+                  <button key={g} disabled
+                    className={`flex-1 p-3 rounded-xl text-sm font-display transition-all cursor-not-allowed ${profile.gender === g ? "glass-strong ring-2 ring-primary/40 font-semibold" : "glass opacity-50"}`}>
                     {g}
                   </button>
                 ))}
               </div>
+              <p className="text-[11px] text-muted-foreground mt-1">Set during onboarding and can't be changed.</p>
             </div>
             <div>
               <label className="text-xs font-display font-medium text-muted-foreground mb-1 block">Age</label>

@@ -41,11 +41,48 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_bookmarks: {
+        Row: {
+          created_at: string
+          id: string
+          language: string | null
+          mood: string | null
+          pick_type: string | null
+          reason: string | null
+          source_message_id: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          language?: string | null
+          mood?: string | null
+          pick_type?: string | null
+          reason?: string | null
+          source_message_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          language?: string | null
+          mood?: string | null
+          pick_type?: string | null
+          reason?: string | null
+          source_message_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       chat_messages: {
         Row: {
           content: string
           created_at: string
           id: string
+          picks: Json | null
           role: string
           session_id: string
           user_id: string
@@ -54,6 +91,7 @@ export type Database = {
           content: string
           created_at?: string
           id?: string
+          picks?: Json | null
           role: string
           session_id: string
           user_id: string
@@ -62,6 +100,7 @@ export type Database = {
           content?: string
           created_at?: string
           id?: string
+          picks?: Json | null
           role?: string
           session_id?: string
           user_id?: string

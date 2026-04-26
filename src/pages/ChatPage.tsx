@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Send, Menu, Mic, MicOff, Volume2, VolumeX, Phone, Pencil, Trash2, X, Check } from "lucide-react";
-import type { BotType, ChatMessage, ChatSession, UserProfile } from "@/lib/store";
+import type { BotType, ChatMessage, ChatSession, UserProfile, EntertainmentPick } from "@/lib/store";
 import { useSpeechToText, useTextToSpeech, useCallMode } from "@/hooks/use-speech";
 import { supabase } from "@/integrations/supabase/client";
 import TypingIndicator from "@/components/TypingIndicator";
@@ -8,6 +8,7 @@ import ChatSidebar from "@/components/ChatSidebar";
 import BottomNav from "@/components/BottomNav";
 import AppFooter from "@/components/AppFooter";
 import CallModeOverlay from "@/components/CallModeOverlay";
+import PickCard from "@/components/PickCard";
 import botMaleImg from "@/assets/bot-male.png";
 import botFemaleImg from "@/assets/bot-female.png";
 import botNeutralImg from "@/assets/bot-neutral.png";
@@ -61,6 +62,7 @@ const ChatPage = ({
       setIsTyping(true);
 
       let responseText = FALLBACK_REPLY;
+      let picks: EntertainmentPick[] | undefined = undefined;
       try {
         const payloadMessages = [...history, userMsg].map((m) => ({
           role: m.role,
@@ -79,6 +81,9 @@ const ChatPage = ({
           console.error("chat invoke error:", error);
         } else if (data?.reply) {
           responseText = data.reply;
+          if (Array.isArray(data.picks) && data.picks.length > 0) {
+            picks = data.picks.slice(0, 2);
+          }
         } else if (data?.error) {
           responseText = data.error;
         }
@@ -86,7 +91,13 @@ const ChatPage = ({
         console.error("chat call failed:", err);
       }
 
-      const aiMsg: ChatMessage = { id: crypto.randomUUID(), role: "assistant", content: responseText, timestamp: new Date() };
+      const aiMsg: ChatMessage = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: responseText,
+        timestamp: new Date(),
+        picks,
+      };
       addMessage(sessionId, aiMsg);
       setIsTyping(false);
       tts.speak(responseText);
@@ -244,6 +255,20 @@ const ChatPage = ({
                     >
                       {msg.content}
                     </div>
+
+                    {/* Entertainment pick cards under the assistant bubble */}
+                    {msg.role === "assistant" && msg.picks && msg.picks.length > 0 && (
+                      <div className="mt-2 space-y-2">
+                        {msg.picks.map((p, i) => (
+                          <PickCard
+                            key={`${msg.id}-pick-${i}`}
+                            pick={p}
+                            mood={currentMood}
+                            sourceMessageId={msg.id}
+                          />
+                        ))}
+                      </div>
+                    )}
 
                     {/* Action buttons – only for user messages */}
                     {msg.role === "user" && (

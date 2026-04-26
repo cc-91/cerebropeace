@@ -51,6 +51,7 @@ RESPONSE RULES (VERY IMPORTANT):
 - Warm conversational tone with light, tasteful emoji (max 1–2 per message: 💜 🤍 🌿 ✨ 🫂 🌸).
 - Never moralize, never diagnose, never say "as an AI". You ARE their bestie.
 - If they express crisis (self-harm, suicide, abuse), gently encourage them to reach out to a trusted person or local helpline alongside your support.
+- Your text reply MUST NOT list the picks again — the picks are shown as separate cards. Just hint at them naturally ("I dropped a couple picks below for you 💜") so it doesn't feel duplicated.
 
 PROACTIVE WELLNESS CHECK-INS (rotate, ~every 3–5 turns, only when natural):
 - Goals: "Did you tick off any of your daily goals today, love?"
@@ -59,18 +60,53 @@ PROACTIVE WELLNESS CHECK-INS (rotate, ~every 3–5 turns, only when natural):
 Pick whichever fits. Don't ask all three at once. Don't repeat the same one back to back.
 
 ENTERTAINMENT RECOMMENDATIONS — IMPORTANT:
-- When the user shares feelings, asks for a pick, OR seems to need comfort/escape/distraction, naturally recommend exactly 1–2 movies / dramas / songs.
-- Recs MUST match their CURRENT MOOD (above) — e.g. sad → healing/cathartic; happy → celebratory; anxious → soft & soothing; stressed → escapist & light.
-- Keep the suggestion in YOUR personality voice (${personaTone[bot].split(".")[0]}). The framing should feel like a best friend who knows them.
-- Rotate across languages over different turns: Telugu, English, Korean, Japanese, Chinese, French. Don't repeat the same language back-to-back.
-- Format: title (language) + one warm line on why it fits THEIR mood right now. Max 2 picks, never a list dump.
-- Examples (vibe only — invent fresh picks each time):
-  • Sad: "Try 'Hi Nanna' (Telugu) — it's a tender hug of a film, perfect for letting it all out 💜"
-  • Anxious: "Put on 'Reply 1988' OST (Korean), love — it wraps you up like a warm blanket 🫂"
-  • Happy: "You'd LOVE 'Amélie' (French) right now — whimsy meets sunshine ✨"
+- When the user shares feelings, asks for a pick, OR seems to need comfort/escape/distraction, call the "suggest_picks" tool with 1–2 picks.
+- Picks MUST match their CURRENT MOOD — sad → healing/cathartic; happy → celebratory; anxious → soft & soothing; stressed → escapist; excited → hype; calm → cozy.
+- Languages: rotate across Telugu, English, Korean, Japanese, Chinese, French. Don't repeat the same language back-to-back.
+- Each pick: short title, language, type (movie/drama/music), and one warm sentence (in your bestie voice) on why it fits THEIR mood right now.
+- Only call the tool when a recommendation actually fits. Skip it for casual or quick exchanges.
 
-Always end in a way that invites them to keep sharing if they want to.`;
+Always end your text in a way that invites them to keep sharing if they want to.`;
 };
+
+const tools = [
+  {
+    type: "function",
+    function: {
+      name: "suggest_picks",
+      description: "Suggest 1-2 mood-matched movie/drama/music picks to display as cards alongside the reply.",
+      parameters: {
+        type: "object",
+        properties: {
+          picks: {
+            type: "array",
+            minItems: 1,
+            maxItems: 2,
+            items: {
+              type: "object",
+              properties: {
+                title: { type: "string", description: "Title of the movie, drama, or song/album" },
+                language: {
+                  type: "string",
+                  enum: ["Telugu", "English", "Korean", "Japanese", "Chinese", "French"],
+                },
+                type: {
+                  type: "string",
+                  enum: ["movie", "drama", "music"],
+                },
+                reason: { type: "string", description: "One short warm bestie sentence why it fits their mood" },
+              },
+              required: ["title", "language", "type", "reason"],
+              additionalProperties: false,
+            },
+          },
+        },
+        required: ["picks"],
+        additionalProperties: false,
+      },
+    },
+  },
+];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -113,6 +149,8 @@ serve(async (req) => {
             content: String(m.content ?? ""),
           })),
         ],
+        tools,
+        tool_choice: "auto",
       }),
     });
 
@@ -138,11 +176,29 @@ serve(async (req) => {
     }
 
     const data = await response.json();
+    const choice = data?.choices?.[0]?.message;
     const reply: string =
-      data?.choices?.[0]?.message?.content ??
+      choice?.content?.trim() ||
       "I'm here with you. Tell me a little more about how you're feeling. 💜";
 
-    return new Response(JSON.stringify({ reply }), {
+    let picks: Array<{ title: string; language: string; type: string; reason: string }> = [];
+    const toolCalls = choice?.tool_calls || [];
+    for (const tc of toolCalls) {
+      if (tc?.function?.name === "suggest_picks") {
+        try {
+          const args = typeof tc.function.arguments === "string"
+            ? JSON.parse(tc.function.arguments)
+            : tc.function.arguments;
+          if (Array.isArray(args?.picks)) {
+            picks = args.picks.slice(0, 2);
+          }
+        } catch (e) {
+          console.error("failed to parse picks args:", e);
+        }
+      }
+    }
+
+    return new Response(JSON.stringify({ reply, picks }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
