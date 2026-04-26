@@ -92,7 +92,7 @@ const ChatPage = ({
       tts.speak(responseText);
       return responseText;
     },
-    [activeId, activeSession, selectedBot, createChat, addMessage, tts, profile.name, profile.aiName],
+    [activeId, activeSession, selectedBot, createChat, addMessage, tts, profile.name, profile.aiName, currentMood],
   );
 
   const callMode = useCallMode(selectedBot, async (text) => {
