@@ -223,8 +223,18 @@ const ChatPage = ({
           {activeSession?.messages.map((msg) => (
             <div
               key={msg.id}
-              className={`group flex ${msg.role === "user" ? "justify-end" : "justify-start"} animate-slide-up`}
+              className={`group flex items-end gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"} animate-slide-up`}
             >
+              {msg.role === "assistant" && (
+                <img
+                  src={botImages[selectedBot]}
+                  alt={profile.aiName}
+                  loading="lazy"
+                  width={32}
+                  height={32}
+                  className="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-border/40 self-end mb-0.5"
+                />
+              )}
               <div className="relative max-w-[80%]">
                 {/* Edit mode */}
                 {editingId === msg.id ? (
@@ -293,6 +303,16 @@ const ChatPage = ({
                   </>
                 )}
               </div>
+              {msg.role === "user" && (
+                <img
+                  src={getAvatarSrc(profile.avatarId)}
+                  alt="You"
+                  loading="lazy"
+                  width={32}
+                  height={32}
+                  className="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-primary/30 self-end mb-0.5"
+                />
+              )}
             </div>
           ))}
           {isTyping && (
