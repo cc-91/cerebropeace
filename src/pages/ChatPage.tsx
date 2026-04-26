@@ -256,6 +256,20 @@ const ChatPage = ({
                       {msg.content}
                     </div>
 
+                    {/* Entertainment pick cards under the assistant bubble */}
+                    {msg.role === "assistant" && msg.picks && msg.picks.length > 0 && (
+                      <div className="mt-2 space-y-2">
+                        {msg.picks.map((p, i) => (
+                          <PickCard
+                            key={`${msg.id}-pick-${i}`}
+                            pick={p}
+                            mood={currentMood}
+                            sourceMessageId={msg.id}
+                          />
+                        ))}
+                      </div>
+                    )}
+
                     {/* Action buttons – only for user messages */}
                     {msg.role === "user" && (
                       <div className="absolute -bottom-5 right-0 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
