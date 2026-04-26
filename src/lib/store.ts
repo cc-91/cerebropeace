@@ -13,11 +13,19 @@ export interface UserProfile {
   country: string;
 }
 
+export interface EntertainmentPick {
+  title: string;
+  language: string;
+  type: string; // movie | drama | music
+  reason: string;
+}
+
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
   timestamp: Date;
+  picks?: EntertainmentPick[];
 }
 
 export interface ChatSession {
@@ -89,12 +97,13 @@ export function useAppStore() {
           .order("created_at", { ascending: true });
 
         if (msgs) {
-          messagesBySession = msgs.reduce((acc, m) => {
+          messagesBySession = msgs.reduce((acc, m: any) => {
             (acc[m.session_id] ||= []).push({
               id: m.id,
               role: m.role as "user" | "assistant",
               content: m.content,
               timestamp: new Date(m.created_at),
+              picks: Array.isArray(m.picks) ? m.picks : undefined,
             });
             return acc;
           }, {} as Record<string, ChatMessage[]>);
@@ -208,7 +217,8 @@ export function useAppStore() {
         user_id: userId,
         role: message.role,
         content: message.content,
-      }).then(({ error }) => {
+        picks: message.picks ?? null,
+      } as any).then(({ error }) => {
         if (error) console.error("Failed to save message:", error);
       });
 
