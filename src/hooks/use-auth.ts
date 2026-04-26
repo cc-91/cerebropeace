@@ -32,6 +32,7 @@ export function useAuth() {
         gender: data.gender || "",
         age: data.age || "",
         country: data.country || "",
+        avatarId: (data as any).avatar_id || "a1",
       };
       setState((s) => ({
         ...s,
