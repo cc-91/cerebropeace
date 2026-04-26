@@ -231,9 +231,14 @@ const SettingsPage = ({ profile, saveProfile, logout, deleteAccount }: SettingsP
         {/* Profile summary */}
         <div className="glass-card p-5 mb-6 animate-slide-up">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl gradient-lavender flex items-center justify-center text-primary-foreground font-display font-bold text-xl">
-              {profile.name.charAt(0).toUpperCase()}
-            </div>
+            <img
+              src={getAvatarSrc(profile.avatarId)}
+              alt="Your avatar"
+              loading="lazy"
+              width={56}
+              height={56}
+              className="w-14 h-14 rounded-2xl object-cover ring-2 ring-primary/30 shadow-sm"
+            />
             <div>
               <h2 className="font-display font-bold text-foreground">{profile.name}</h2>
               <p className="text-xs text-muted-foreground">{profile.gender} · {profile.age}y · {profile.country}</p>
