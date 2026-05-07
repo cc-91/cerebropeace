@@ -72,8 +72,17 @@ export function useAuth() {
   }, [fetchProfile]);
 
   const signUp = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase.auth.signUp({ email, password });
-    return error;
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: `${window.location.origin}/` },
+    });
+    if (error) return error;
+    // Supabase returns a user with empty identities when the email is already registered
+    if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      return { message: "An account with this email already exists. Please sign in instead." } as any;
+    }
+    return null;
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
