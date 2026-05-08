@@ -2,41 +2,12 @@ import { useState } from "react";
 import { Eye, EyeOff, ArrowLeft } from "lucide-react";
 import botNeutralImg from "@/assets/bot-neutral.png";
 import AppFooter from "@/components/AppFooter";
-import { lovable } from "@/integrations/lovable";
 
 interface WelcomePageProps {
   onSignIn: (email: string, password: string) => Promise<any>;
   onSignUp: (email: string, password: string) => Promise<any>;
   onResetPassword: (email: string) => Promise<any>;
 }
-
-const GoogleButton = ({ label }: { label: string }) => {
-  const [busy, setBusy] = useState(false);
-  const handleGoogle = async () => {
-    setBusy(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
-    if (result.error) {
-      setBusy(false);
-      alert(result.error.message || "Google sign-in failed");
-    }
-    // If redirected, browser navigates away; if tokens received, auth listener handles it.
-  };
-  return (
-    <button
-      type="button"
-      onClick={handleGoogle}
-      disabled={busy}
-      className="w-full flex items-center justify-center gap-3 px-6 py-3.5 rounded-2xl glass-strong text-foreground font-display font-semibold hover:scale-[1.02] transition-all shadow-md disabled:opacity-60"
-    >
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-        <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.4-1.7 4-5.5 4-3.3 0-6-2.7-6-6.1S8.7 5.9 12 5.9c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.5 12 2.5 6.8 2.5 2.7 6.7 2.7 12s4.1 9.5 9.3 9.5c5.4 0 8.9-3.8 8.9-9.1 0-.6-.1-1.1-.2-1.6H12z"/>
-      </svg>
-      {busy ? "Connecting…" : label}
-    </button>
-  );
-};
 
 type View = "welcome" | "login" | "signup" | "forgot";
 
