@@ -85,9 +85,6 @@ const WelcomePage = ({ onSignIn, onSignUp, onResetPassword }: WelcomePageProps) 
           >
             Get Started
           </button>
-          <div className="w-full max-w-xs mt-4 animate-fade-in">
-            <GoogleButton label="Continue with Google" />
-          </div>
           <button
             onClick={() => { reset(); setView("login"); }}
             className="mt-4 text-sm text-muted-foreground font-display hover:text-foreground transition-colors animate-fade-in"
